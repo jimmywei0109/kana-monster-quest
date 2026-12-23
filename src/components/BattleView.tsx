@@ -1,0 +1,478 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  Award,
+  Heart,
+  Shield,
+  Sparkles,
+  Wand2,
+} from 'lucide-react';
+import { MONSTER_MAP, getEvolutionInfo } from '../data/monsters';
+import type { Challenge, ReadChallenge, SaveData, StageDef, WriteChallenge } from '../types/game';
+import type { GradeResult } from '../utils/strokeGrader';
+import { GlossSentence } from './GlossSentence';
+import { HandwritingPad } from './HandwritingPad';
+
+interface BattleViewProps {
+  stage: StageDef;
+  save: SaveData;
+  isSrsQuest?: boolean;
+  onToggleFurigana: () => void;
+  onAttemptChallenge: (challenge: Challenge, isCorrect: boolean) => void;
+  onCompleteStage: (result: {
+    stars: number;
+    accuracy: number;
+    snacksEarned: number;
+    xpEarned: number;
+  }) => void;
+  onExit: () => void;
+}
+
+export const BattleView: React.FC<BattleViewProps> = ({
+  stage,
+  save,
+  isSrsQuest = false,
+  onToggleFurigana,
+  onAttemptChallenge,
+  onCompleteStage,
+  onExit,
+}) => {
+  const partnerDef = MONSTER_MAP[save.activeMonsterId] ?? MONSTER_MAP.mochikana;
+  const partnerState = save.monsters[partnerDef.id] ?? {
+    unlocked: true,
+    level: 1,
+    xp: 0,
+    affection: 10,
+  };
+  const evo = getEvolutionInfo(partnerDef, partnerState.level);
+  const enemyDef = MONSTER_MAP[stage.enemyMonsterId] ?? MONSTER_MAP.mochikana;
+
+  const [showIntro, setShowIntro] = useState(Boolean(stage.introDialogue));
+  const [qIndex, setQIndex] = useState(0);
+  const [playerHp, setPlayerHp] = useState(5);
+  const maxPlayerHp = 5;
+  const [shieldActive, setShieldActive] = useState(false);
+  const [skillUsesLeft, setSkillUsesLeft] = useState(partnerDef.helperSkill.maxUses);
+  const [forceGuideForCurrent, setForceGuideForCurrent] = useState(false);
+  const [eliminatedOptionIdx, setEliminatedOptionIdx] = useState<number | null>(null);
+
+  const [correctCount, setCorrectCount] = useState(0);
+  const [totalAttempts, setTotalAttempts] = useState(0);
+  const [enemyShake, setEnemyShake] = useState(false);
+  const [playerShake, setPlayerShake] = useState(false);
+
+  const [feedback, setFeedback] = useState<{
+    passed: boolean;
+    title: string;
+    message: string;
+    score?: number;
+  } | null>(null);
+
+  const [finishedState, setFinishedState] = useState<'victory' | 'defeat' | null>(null);
+  const [selectedReadOpt, setSelectedReadOpt] = useState<number | null>(null);
+
+  const challenges = stage.challenges;
+  const current = challenges[qIndex];
+  const enemyHpRatio = useMemo(() => {
+    const remaining = Math.max(0, challenges.length - qIndex - (feedback?.passed ? 1 : 0));
+    return (remaining / Math.max(1, challenges.length)) * 100;
+  }, [challenges.length, qIndex, feedback]);
+
+  function triggerDamage() {
+    if (shieldActive) {
+      setShieldActive(false);
+      return true; // blocked by shield
+    }
+    setPlayerShake(true);
+    setTimeout(() => setPlayerShake(false), 450);
+    setPlayerHp((hp) => {
+      const next = Math.max(0, hp - 1);
+      if (next === 0) {
+        setTimeout(() => setFinishedState('defeat'), 500);
+      }
+      return next;
+    });
+    return false;
+  }
+
+  function handleUseHelperSkill() {
+    if (skillUsesLeft <= 0 || feedback?.passed) return;
+    setSkillUsesLeft((n) => n - 1);
+    const type = partnerDef.helperSkill.type;
+
+    if (type === 'heal') {
+      setPlayerHp((hp) => Math.min(maxPlayerHp, hp + 1));
+    } else if (type === 'shield') {
+      setShieldActive(true);
+      if (partnerDef.id === 'tsurushi') {
+        setPlayerHp((hp) => Math.min(maxPlayerHp, hp + 1));
+      }
+    } else if (type === 'stroke_hint' || type === 'peek_gloss') {
+      if (current?.mode === 'write') {
+        setForceGuideForCurrent(true);
+      } else if (current && (current.mode === 'read' || current.mode === 'dialogue')) {
+        const wrongIndices = current.options
+          .map((_, idx) => idx)
+          .filter((idx) => idx !== current.correctIndex && idx !== eliminatedOptionIdx);
+        if (wrongIndices.length > 0) {
+          setEliminatedOptionIdx(wrongIndices[0]);
+        }
+      }
+    }
+  }
+
+  function handleWriteGraded(res: GradeResult) {
+    if (!current || current.mode !== 'write') return;
+    setTotalAttempts((t) => t + 1);
+    onAttemptChallenge(current, res.passed);
+
+    if (res.passed) {
+      setCorrectCount((c) => c + 1);
+      setEnemyShake(true);
+      setTimeout(() => setEnemyShake(false), 450);
+      setFeedback({
+        passed: true,
+        title: `${res.rankLabel}（${res.score} 分）`,
+        message: res.feedbackZh,
+        score: res.score,
+      });
+    } else {
+      const blocked = triggerDamage();
+      setFeedback({
+        passed: false,
+        title: blocked ? `${res.rankLabel}（護盾已抵擋扣血！）` : res.rankLabel,
+        message: res.feedbackZh,
+        score: res.score,
+      });
+    }
+  }
+
+  function handleSelectReadOption(optIdx: number) {
+    if (!current || (current.mode !== 'read' && current.mode !== 'dialogue')) return;
+    if (feedback?.passed) return;
+
+    setSelectedReadOpt(optIdx);
+    setTotalAttempts((t) => t + 1);
+    const isRight = optIdx === current.correctIndex;
+    onAttemptChallenge(current, isRight);
+
+    if (isRight) {
+      setCorrectCount((c) => c + 1);
+      setEnemyShake(true);
+      setTimeout(() => setEnemyShake(false), 450);
+      setFeedback({
+        passed: true,
+        title: '答對了！知識命中！',
+        message: current.explanation,
+      });
+    } else {
+      const blocked = triggerDamage();
+      setFeedback({
+        passed: false,
+        title: blocked ? '答錯了，但護盾擋住了傷害！' : '差一點！再仔細看看句子吧',
+        message: '試著點擊日文詞彙查詞意，再選一次答案！',
+      });
+    }
+  }
+
+  function advanceNext() {
+    setFeedback(null);
+    setForceGuideForCurrent(false);
+    setEliminatedOptionIdx(null);
+    setSelectedReadOpt(null);
+
+    if (qIndex + 1 >= challenges.length) {
+      const acc = Math.round(
+        (challenges.length / Math.max(challenges.length, totalAttempts)) * 100
+      );
+      const stars = playerHp >= 4 ? 3 : playerHp >= 2 ? 2 : 1;
+      setFinishedState('victory');
+      onCompleteStage({
+        stars,
+        accuracy: acc,
+        snacksEarned: stage.rewardSnacks,
+        xpEarned: stage.rewardXp,
+      });
+    } else {
+      setQIndex((i) => i + 1);
+    }
+  }
+
+  function retryStage() {
+    setQIndex(0);
+    setPlayerHp(maxPlayerHp);
+    setShieldActive(false);
+    setSkillUsesLeft(partnerDef.helperSkill.maxUses);
+    setCorrectCount(0);
+    setTotalAttempts(0);
+    setFeedback(null);
+    setFinishedState(null);
+    setSelectedReadOpt(null);
+    setEliminatedOptionIdx(null);
+    setForceGuideForCurrent(false);
+  }
+
+  if (finishedState === 'victory') {
+    const stars = playerHp >= 4 ? 3 : playerHp >= 2 ? 2 : 1;
+    return (
+      <div className="result-screen">
+        <div className="result-card">
+          <div className="result-badge">
+            <Award size={36} color="#F59E0B" />
+          </div>
+          <h2>{isSrsQuest ? '複習委託完成！' : '關卡冒險勝利！'}</h2>
+          <p className="result-sub">{stage.title}</p>
+          <div className="result-stars">
+            {[1, 2, 3].map((n) => (
+              <span key={n} className={`big-star ${stars >= n ? 'lit' : ''}`}>
+                ★
+              </span>
+            ))}
+          </div>
+          <img
+            src={partnerDef.sprite}
+            alt={partnerDef.name}
+            className="result-monster-img bounce-gentle"
+          />
+          <div className="result-rewards">
+            <div className="reward-pill">🍡 點心 +{stage.rewardSnacks}</div>
+            <div className="reward-pill">✨ 經驗 +{stage.rewardXp}</div>
+          </div>
+          <p className="result-note">
+            {partnerDef.name}（{evo.current.stageName}）開心地揮了揮手！
+          </p>
+          <button type="button" className="btn-primary" onClick={onExit}>
+            返回冒險地圖
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (finishedState === 'defeat') {
+    return (
+      <div className="result-screen">
+        <div className="result-card">
+          <h2>體力用盡了！</h2>
+          <p className="result-sub">沒關係，寫錯的字都已自動收進「怪獸複習委託」囉！</p>
+          <img src={partnerDef.sprite} alt={partnerDef.name} className="result-monster-img" />
+          <div className="result-actions-col">
+            <button type="button" className="btn-primary" onClick={retryStage}>
+              重新挑戰本關
+            </button>
+            <button type="button" className="btn-secondary" onClick={onExit}>
+              先回地圖休息
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const writeChallenge = current?.mode === 'write' ? (current as WriteChallenge) : null;
+  const readChallenge =
+    current && (current.mode === 'read' || current.mode === 'dialogue')
+      ? (current as ReadChallenge)
+      : null;
+
+  return (
+    <div className="battle-screen">
+      {/* Top Bar */}
+      <div className="battle-topbar">
+        <button type="button" className="icon-btn" onClick={onExit} aria-label="返回">
+          <ArrowLeft size={18} />
+        </button>
+        <div className="battle-stage-title">
+          <span className="battle-stage-name">{stage.title}</span>
+          <span className="battle-progress">
+            第 {qIndex + 1} / {challenges.length} 題
+          </span>
+        </div>
+        <button
+          type="button"
+          className={`furigana-toggle ${save.showFurigana ? 'on' : ''}`}
+          onClick={onToggleFurigana}
+          title="切換漢字平假名注音"
+        >
+          注音 {save.showFurigana ? '開' : '關'}
+        </button>
+      </div>
+
+      {/* Upper Arena (Storybook Meadow + Monsters) */}
+      <div
+        className="battle-arena"
+        style={{ backgroundImage: "url('./assets/bg_meadow.jpg')" }}
+      >
+        <div className="arena-overlay" />
+
+        {/* Player Companion */}
+        <div className={`arena-side player ${playerShake ? 'hit-shake' : ''}`}>
+          <div className="hp-hearts">
+            {Array.from({ length: maxPlayerHp }).map((_, i) => (
+              <Heart
+                key={i}
+                size={14}
+                fill={i < playerHp ? '#F43F5E' : 'rgba(255,255,255,0.4)'}
+                color={i < playerHp ? '#E11D48' : '#94A3B8'}
+              />
+            ))}
+            {shieldActive && <Shield size={15} className="shield-icon" />}
+          </div>
+          <img
+            src={partnerDef.sprite}
+            alt={partnerDef.name}
+            className="arena-sprite partner-sprite"
+          />
+          <div className="arena-nameplate">
+            {evo.current.badge} {partnerDef.name} Lv.{partnerState.level}
+          </div>
+        </div>
+
+        {/* Enemy / Stage Monster */}
+        <div className={`arena-side enemy ${enemyShake ? 'hit-shake' : ''}`}>
+          <div className="enemy-hp-bar">
+            <div className="enemy-hp-fill" style={{ width: `${enemyHpRatio}%` }} />
+          </div>
+          <img
+            src={enemyDef.sprite}
+            alt={stage.enemyName}
+            className="arena-sprite enemy-sprite"
+          />
+          <div className="arena-nameplate enemy-plate">{stage.enemyName}</div>
+        </div>
+
+        {/* Helper Skill Floating Button */}
+        <button
+          type="button"
+          className="helper-skill-btn"
+          onClick={handleUseHelperSkill}
+          disabled={skillUsesLeft <= 0 || Boolean(feedback?.passed) || showIntro}
+          title={partnerDef.helperSkill.desc}
+        >
+          <Wand2 size={14} />
+          <span>{partnerDef.helperSkill.name}</span>
+          <span className="skill-count">×{skillUsesLeft}</span>
+        </button>
+      </div>
+
+      {/* Lower Interactive Panel */}
+      <div className="battle-panel">
+        {showIntro && stage.introDialogue ? (
+          <div className="intro-dialogue-card">
+            <div className="dialogue-speaker">
+              {MONSTER_MAP[stage.introDialogue.speakerMonsterId]?.name ?? '小怪獸'} 說：
+            </div>
+            <GlossSentence
+              tokens={stage.introDialogue.tokens}
+              showFurigana={save.showFurigana}
+              size="lg"
+            />
+            <p className="intro-hint">{stage.introDialogue.zhHint}</p>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setShowIntro(false)}
+            >
+              <Sparkles size={18} /> 開始挑戰！
+            </button>
+          </div>
+        ) : writeChallenge ? (
+          <div className="write-challenge-area">
+            <div className="write-prompt-header">
+              <div className="write-target-info">
+                <span className="mode-pill write-pill">手寫施法</span>
+                <span className="write-reading">{writeChallenge.reading}</span>
+                <span className="write-meaning">{writeChallenge.meaning}</span>
+              </div>
+              <div className="write-hint-line">💡 {writeChallenge.hint}</div>
+              {writeChallenge.example && (
+                <div className="write-example-line">
+                  例詞：<strong>{writeChallenge.example.word}</strong>（
+                  {writeChallenge.example.reading}）＝ {writeChallenge.example.meaning}
+                </div>
+              )}
+            </div>
+
+            <HandwritingPad
+              key={writeChallenge.id}
+              char={writeChallenge.char}
+              defaultShowGuide={writeChallenge.islandId === 'kana'}
+              forceShowGuide={forceGuideForCurrent}
+              disabled={Boolean(feedback?.passed)}
+              onGraded={handleWriteGraded}
+            />
+          </div>
+        ) : readChallenge ? (
+          <div className="read-challenge-area">
+            <div className="read-prompt-box">
+              <div className="read-mode-row">
+                <span className="mode-pill read-pill">
+                  {readChallenge.mode === 'dialogue' ? '怪獸對話判讀' : '日文閱讀挑戰'}
+                </span>
+                <span className="tap-lookup-hint">點日文詞可查意思</span>
+              </div>
+              <GlossSentence
+                tokens={readChallenge.promptTokens}
+                showFurigana={save.showFurigana}
+                size="lg"
+              />
+              <div className="read-question-zh">{readChallenge.questionZh}</div>
+            </div>
+
+            <div className="read-options">
+              {readChallenge.options.map((opt, idx) => {
+                const isEliminated = eliminatedOptionIdx === idx;
+                const isSelected = selectedReadOpt === idx;
+                const isCorrectHighlight =
+                  feedback?.passed && idx === readChallenge.correctIndex;
+                const isWrongHighlight =
+                  feedback && !feedback.passed && isSelected && idx !== readChallenge.correctIndex;
+
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    className={`read-option-btn ${isCorrectHighlight ? 'correct' : ''} ${
+                      isWrongHighlight ? 'wrong' : ''
+                    } ${isEliminated ? 'eliminated' : ''}`}
+                    disabled={isEliminated || Boolean(feedback?.passed)}
+                    onClick={() => handleSelectReadOption(idx)}
+                  >
+                    <span className="opt-letter">{String.fromCharCode(65 + idx)}</span>
+                    <div className="opt-text-col">
+                      <span className="opt-main">{opt.text}</span>
+                      {opt.sub && <span className="opt-sub">{opt.sub}</span>}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Inline Feedback Toast Banner */}
+        {feedback && (
+          <div className={`feedback-banner ${feedback.passed ? 'ok' : 'warn'}`}>
+            <div className="feedback-text">
+              <strong>{feedback.title}</strong>
+              <p>{feedback.message}</p>
+            </div>
+            {feedback.passed ? (
+              <button type="button" className="btn-next" onClick={advanceNext}>
+                {qIndex + 1 >= challenges.length ? '看成績' : '下一題 →'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn-retry-inline"
+                onClick={() => setFeedback(null)}
+              >
+                再試一次
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
