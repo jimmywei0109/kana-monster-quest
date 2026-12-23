@@ -2,16 +2,21 @@ import React, { useState } from 'react';
 import { Award, X } from 'lucide-react';
 import { ISLAND_MAP } from '../data/curriculum';
 import { PLACEMENT_QUIZZES } from '../data/placementQuiz';
-import type { IslandId } from '../types/game';
+import type { IslandId, SpeechSpeed } from '../types/game';
+import { SpeakButton } from './SpeakButton';
 
 interface PlacementQuizModalProps {
   targetIslandId: Exclude<IslandId, 'kana'>;
+  speechSpeed: SpeechSpeed;
+  onAudioHint: (msg: string) => void;
   onPass: (islandId: Exclude<IslandId, 'kana'>) => void;
   onClose: () => void;
 }
 
 export const PlacementQuizModal: React.FC<PlacementQuizModalProps> = ({
   targetIslandId,
+  speechSpeed,
+  onAudioHint,
   onPass,
   onClose,
 }) => {
@@ -79,10 +84,20 @@ export const PlacementQuizModal: React.FC<PlacementQuizModalProps> = ({
             <div className="placement-progress">
               第 {idx + 1} / {questions.length} 題（需答對 {island.placementPassScore} 題解鎖）
             </div>
-            <div className="placement-prompt">
-              {cur.promptTokens.map((t, i) => (
-                <span key={i}>{t.text}</span>
-              ))}
+            <div className="placement-prompt-row">
+              <div className="placement-prompt">
+                {cur.promptTokens.map((t, i) => (
+                  <span key={i}>{t.text}</span>
+                ))}
+              </div>
+              <SpeakButton
+                text={cur.promptTokens.map((t) => t.text).join('')}
+                speed={speechSpeed}
+                variant="icon"
+                size="md"
+                title="朗讀題目"
+                onHint={onAudioHint}
+              />
             </div>
             <p className="placement-zh">{cur.questionZh}</p>
             <div className="read-options">

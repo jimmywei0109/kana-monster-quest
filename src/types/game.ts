@@ -1,5 +1,7 @@
 export type IslandId = 'kana' | 'n5' | 'n4' | 'n3' | 'n2' | 'n1';
 
+export type SpeechSpeed = 'normal' | 'slow';
+
 export type ChallengeMode = 'write' | 'read' | 'dialogue' | 'speaking';
 
 export interface GlossToken {
@@ -143,6 +145,9 @@ export interface SaveData {
   monsters: Record<string, MonsterState>;
   snacks: number;
   showFurigana: boolean;
+  autoSpeak: boolean;
+  speechSpeed: SpeechSpeed;
+  masteredKana: Record<string, boolean>;
   srs: Record<string, SrsRecord>;
   totalWrites: number;
   totalReads: number;

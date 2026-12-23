@@ -37,6 +37,9 @@ export function createInitialSave(): SaveData {
     monsters,
     snacks: 5,
     showFurigana: true,
+    autoSpeak: true,
+    speechSpeed: 'normal',
+    masteredKana: {},
     srs: {},
     totalWrites: 0,
     totalReads: 0,
@@ -56,6 +59,7 @@ export function loadSave(): SaveData {
       ...parsed,
       monsters: { ...base.monsters, ...(parsed.monsters ?? {}) },
       clearedStages: parsed.clearedStages ?? {},
+      masteredKana: parsed.masteredKana ?? {},
       srs: parsed.srs ?? {},
       unlockedIslands:
         Array.isArray(parsed.unlockedIslands) && parsed.unlockedIslands.length > 0

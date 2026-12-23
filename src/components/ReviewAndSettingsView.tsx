@@ -12,11 +12,15 @@ import {
 import { getSpeakingEngine } from '../services/speakingBridge';
 import { exportSaveCode, getDueSrsRecords } from '../services/storage';
 import type { SaveData } from '../types/game';
+import { SpeakButton } from './SpeakButton';
 
 interface ReviewAndSettingsViewProps {
   save: SaveData;
   onStartSrsQuest: () => void;
   onToggleFurigana: () => void;
+  onToggleAutoSpeak: () => void;
+  onToggleSpeechSpeed: () => void;
+  onAudioHint: (msg: string) => void;
   onImportSave: (code: string) => boolean;
   onResetSave: () => void;
 }
@@ -25,6 +29,9 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
   save,
   onStartSrsQuest,
   onToggleFurigana,
+  onToggleAutoSpeak,
+  onToggleSpeechSpeed,
+  onAudioHint,
   onImportSave,
   onResetSave,
 }) => {
@@ -140,6 +147,51 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
             {save.showFurigana ? '開啟中' : '已關閉'}
           </button>
         </div>
+
+        <div className="setting-divider" />
+
+        <div className="setting-row">
+          <div>
+            <strong>切換新字時自動朗讀發音</strong>
+            <p className="setting-sub">在手寫道場或戰鬥切換題目時自動唸一次日文</p>
+          </div>
+          <button
+            type="button"
+            className={`furigana-toggle ${save.autoSpeak ? 'on' : ''}`}
+            onClick={onToggleAutoSpeak}
+          >
+            {save.autoSpeak ? '開啟中' : '已關閉'}
+          </button>
+        </div>
+
+        <div className="setting-divider" />
+
+        <div className="setting-row">
+          <div>
+            <strong>日文發音語速</strong>
+            <p className="setting-sub">初學可切為「慢速 0.7x」聽清楚每個音節</p>
+          </div>
+          <button
+            type="button"
+            className={`furigana-toggle ${save.speechSpeed === 'slow' ? 'on' : ''}`}
+            onClick={onToggleSpeechSpeed}
+          >
+            {save.speechSpeed === 'slow' ? '慢速 0.7x' : '正常 1.0x'}
+          </button>
+        </div>
+
+        <div className="setting-test-audio">
+          <SpeakButton
+            text="こんにちは！いっしょににほんごをべんきょうしましょう。"
+            speed={save.speechSpeed}
+            label="測試日文發音（こんにちは）"
+            size="md"
+            onHint={onAudioHint}
+          />
+          <span className="setting-sub">
+            若手機無聲，請確認 Android 系統已下載「Google 日文文字轉語音」包。
+          </span>
+        </div>
       </div>
 
       {/* Speaking Module Reserved Hook */}
@@ -149,10 +201,10 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
           <h3>口說練習模組（預留擴充空間）</h3>
         </div>
         <p className="panel-desc">
-          目前版本專注於純視覺「讀＋寫」離線訓練；系統已預先建置
+          日文發音朗讀（TTS）已全面啟用！系統同時預留了
           <code>SpeakingChallenge</code> 與 <code>SpeakingEngine</code>（目前狀態：
           <strong>{speakingEngine.isAvailable ? '已啟用' : '待升級 v2'}</strong>
-          ），未來可直接串接 Android 原生語音辨識或 AI 口說發音評分！
+          ），未來可直接擴充 Android 麥克風語音辨識與口說評分！
         </p>
       </div>
 

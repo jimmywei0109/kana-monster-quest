@@ -1,23 +1,28 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Award,
+  Gauge,
   Heart,
   Shield,
   Sparkles,
   Wand2,
 } from 'lucide-react';
 import { MONSTER_MAP, getEvolutionInfo } from '../data/monsters';
+import { getSpeakTextForWrite, speakJapanese } from '../services/ttsService';
 import type { Challenge, ReadChallenge, SaveData, StageDef, WriteChallenge } from '../types/game';
 import type { GradeResult } from '../utils/strokeGrader';
 import { GlossSentence } from './GlossSentence';
 import { HandwritingPad } from './HandwritingPad';
+import { SpeakButton } from './SpeakButton';
 
 interface BattleViewProps {
   stage: StageDef;
   save: SaveData;
   isSrsQuest?: boolean;
   onToggleFurigana: () => void;
+  onToggleSpeechSpeed: () => void;
+  onAudioHint: (msg: string) => void;
   onAttemptChallenge: (challenge: Challenge, isCorrect: boolean) => void;
   onCompleteStage: (result: {
     stars: number;
@@ -33,6 +38,8 @@ export const BattleView: React.FC<BattleViewProps> = ({
   save,
   isSrsQuest = false,
   onToggleFurigana,
+  onToggleSpeechSpeed,
+  onAudioHint,
   onAttemptChallenge,
   onCompleteStage,
   onExit,
@@ -77,6 +84,15 @@ export const BattleView: React.FC<BattleViewProps> = ({
     const remaining = Math.max(0, challenges.length - qIndex - (feedback?.passed ? 1 : 0));
     return (remaining / Math.max(1, challenges.length)) * 100;
   }, [challenges.length, qIndex, feedback]);
+
+  // Auto-pronounce new write target or reading sentence when enabled
+  useEffect(() => {
+    if (!save.autoSpeak || showIntro || finishedState || !current) return;
+    if (current.mode === 'write') {
+      const speakText = getSpeakTextForWrite(current.char, current.reading);
+      speakJapanese(speakText, save.speechSpeed).catch(() => {});
+    }
+  }, [qIndex, showIntro, finishedState, save.autoSpeak, save.speechSpeed, current]);
 
   function triggerDamage() {
     if (shieldActive) {
@@ -288,14 +304,25 @@ export const BattleView: React.FC<BattleViewProps> = ({
             第 {qIndex + 1} / {challenges.length} 題
           </span>
         </div>
-        <button
-          type="button"
-          className={`furigana-toggle ${save.showFurigana ? 'on' : ''}`}
-          onClick={onToggleFurigana}
-          title="切換漢字平假名注音"
-        >
-          注音 {save.showFurigana ? '開' : '關'}
-        </button>
+        <div className="battle-topbar-controls">
+          <button
+            type="button"
+            className={`speed-pill ${save.speechSpeed === 'slow' ? 'slow' : ''}`}
+            onClick={onToggleSpeechSpeed}
+            title="切換日文發音語速"
+          >
+            <Gauge size={12} />
+            {save.speechSpeed === 'slow' ? '慢' : '常'}
+          </button>
+          <button
+            type="button"
+            className={`furigana-toggle ${save.showFurigana ? 'on' : ''}`}
+            onClick={onToggleFurigana}
+            title="切換漢字平假名注音"
+          >
+            注音 {save.showFurigana ? '開' : '關'}
+          </button>
+        </div>
       </div>
 
       {/* Upper Arena (Storybook Meadow + Monsters) */}
@@ -365,6 +392,8 @@ export const BattleView: React.FC<BattleViewProps> = ({
             <GlossSentence
               tokens={stage.introDialogue.tokens}
               showFurigana={save.showFurigana}
+              speechSpeed={save.speechSpeed}
+              onAudioHint={onAudioHint}
               size="lg"
             />
             <p className="intro-hint">{stage.introDialogue.zhHint}</p>
@@ -383,12 +412,26 @@ export const BattleView: React.FC<BattleViewProps> = ({
                 <span className="mode-pill write-pill">手寫施法</span>
                 <span className="write-reading">{writeChallenge.reading}</span>
                 <span className="write-meaning">{writeChallenge.meaning}</span>
+                <SpeakButton
+                  text={getSpeakTextForWrite(writeChallenge.char, writeChallenge.reading)}
+                  speed={save.speechSpeed}
+                  label="聽發音"
+                  onHint={onAudioHint}
+                />
               </div>
               <div className="write-hint-line">💡 {writeChallenge.hint}</div>
               {writeChallenge.example && (
-                <div className="write-example-line">
-                  例詞：<strong>{writeChallenge.example.word}</strong>（
-                  {writeChallenge.example.reading}）＝ {writeChallenge.example.meaning}
+                <div className="write-example-row">
+                  <span className="write-example-line">
+                    例詞：<strong>{writeChallenge.example.word}</strong>（
+                    {writeChallenge.example.reading}）＝ {writeChallenge.example.meaning}
+                  </span>
+                  <SpeakButton
+                    text={writeChallenge.example.word}
+                    speed={save.speechSpeed}
+                    label="例詞"
+                    onHint={onAudioHint}
+                  />
                 </div>
               )}
             </div>
@@ -414,6 +457,8 @@ export const BattleView: React.FC<BattleViewProps> = ({
               <GlossSentence
                 tokens={readChallenge.promptTokens}
                 showFurigana={save.showFurigana}
+                speechSpeed={save.speechSpeed}
+                onAudioHint={onAudioHint}
                 size="lg"
               />
               <div className="read-question-zh">{readChallenge.questionZh}</div>

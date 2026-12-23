@@ -43,12 +43,15 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Lock portrait orientation in AndroidManifest
+      - name: Configure portrait orientation & version bump
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if ! grep -q 'android:screenOrientation' "$MANIFEST"; then
             sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' "$MANIFEST"
           fi
+          GRADLE="android/app/build.gradle"
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" "$GRADLE"
+          sed -i "s/versionName \"1.0\"/versionName \"1.2.${{ github.run_number }}\"/" "$GRADLE"
 
       - name: Build Debug APK
         working-directory: android
@@ -59,5 +62,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kana-monster-quest-android-apk
+          name: kana-monster-quest-v1.2-run${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk

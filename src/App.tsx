@@ -59,6 +59,17 @@ export const App: React.FC = () => {
     setSave((prev) => ({ ...prev, showFurigana: !prev.showFurigana }));
   }
 
+  function handleToggleAutoSpeak() {
+    setSave((prev) => ({ ...prev, autoSpeak: !prev.autoSpeak }));
+  }
+
+  function handleToggleSpeechSpeed() {
+    setSave((prev) => ({
+      ...prev,
+      speechSpeed: prev.speechSpeed === 'normal' ? 'slow' : 'normal',
+    }));
+  }
+
   function handleAttemptChallenge(challenge: Challenge, isCorrect: boolean) {
     if (!activeStage) return;
     setSave((prev) => recordSrsAttempt(prev, activeStage.stage.id, challenge, isCorrect));
@@ -189,6 +200,8 @@ export const App: React.FC = () => {
             save={save}
             isSrsQuest={activeStage.isSrs}
             onToggleFurigana={handleToggleFurigana}
+            onToggleSpeechSpeed={handleToggleSpeechSpeed}
+            onAudioHint={showToast}
             onAttemptChallenge={handleAttemptChallenge}
             onCompleteStage={handleCompleteStage}
             onExit={() => setActiveStage(null)}
@@ -204,7 +217,9 @@ export const App: React.FC = () => {
                   className="header-avatar"
                 />
                 <div>
-                  <h1 className="app-title">假名小怪獸：日語冒險</h1>
+                  <h1 className="app-title">
+                    假名小怪獸：日語冒險 <span className="ver-chip">v1.2 有聲</span>
+                  </h1>
                   <div className="header-sub">
                     {activeEvo.current.badge} {activePartner.name} Lv.
                     {activePartnerState.level} ・ 連續 {save.streakDays} 天
@@ -229,10 +244,16 @@ export const App: React.FC = () => {
               )}
               {tab === 'dojo' && (
                 <KanaDojoView
-                  onPracticeWriteSuccess={() =>
+                  autoSpeak={save.autoSpeak}
+                  speechSpeed={save.speechSpeed}
+                  masteredKana={save.masteredKana}
+                  onToggleSpeed={handleToggleSpeechSpeed}
+                  onAudioHint={showToast}
+                  onPracticeWriteSuccess={(char) =>
                     setSave((prev) => ({
                       ...prev,
                       totalWrites: prev.totalWrites + 1,
+                      masteredKana: { ...prev.masteredKana, [char]: true },
                     }))
                   }
                 />
@@ -252,6 +273,9 @@ export const App: React.FC = () => {
                   save={save}
                   onStartSrsQuest={handleStartSrsQuest}
                   onToggleFurigana={handleToggleFurigana}
+                  onToggleAutoSpeak={handleToggleAutoSpeak}
+                  onToggleSpeechSpeed={handleToggleSpeechSpeed}
+                  onAudioHint={showToast}
                   onImportSave={handleImportSave}
                   onResetSave={() => setSave(createInitialSave())}
                 />
@@ -302,6 +326,8 @@ export const App: React.FC = () => {
         {placementTarget && (
           <PlacementQuizModal
             targetIslandId={placementTarget}
+            speechSpeed={save.speechSpeed}
+            onAudioHint={showToast}
             onPass={handlePlacementPass}
             onClose={() => setPlacementTarget(null)}
           />
