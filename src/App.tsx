@@ -218,7 +218,7 @@ export const App: React.FC = () => {
                 />
                 <div>
                   <h1 className="app-title">
-                    假名小怪獸：日語冒險 <span className="ver-chip">v1.2 有聲</span>
+                    假名小怪獸：日語冒險 <span className="ver-chip">v1.3</span>
                   </h1>
                   <div className="header-sub">
                     {activeEvo.current.badge} {activePartner.name} Lv.

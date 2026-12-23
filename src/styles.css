@@ -2099,3 +2099,14 @@ ruby rt {
   vertical-align: middle;
   margin-left: 4px;
 }
+
+.stage-count-pill {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}

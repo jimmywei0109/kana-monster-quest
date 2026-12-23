@@ -51,7 +51,7 @@ jobs:
           fi
           GRADLE="android/app/build.gradle"
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" "$GRADLE"
-          sed -i "s/versionName \"1.0\"/versionName \"1.2.${{ github.run_number }}\"/" "$GRADLE"
+          sed -i "s/versionName \"1.0\"/versionName \"1.3.${{ github.run_number }}\"/" "$GRADLE"
 
       - name: Build Debug APK
         working-directory: android
@@ -62,5 +62,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kana-monster-quest-v1.2-run${{ github.run_number }}
+          name: kana-monster-quest-v1.3-run${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk

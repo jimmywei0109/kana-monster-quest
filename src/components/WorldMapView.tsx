@@ -23,13 +23,18 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
     save.unlockedIslands[save.unlockedIslands.length - 1] ?? 'kana'
   );
 
-  function getIslandStars(island: IslandDef) {
+  function getIslandProgress(island: IslandDef) {
     let earned = 0;
+    let clearedCount = 0;
     const total = island.stages.length * 3;
     for (const st of island.stages) {
-      earned += save.clearedStages[st.id]?.stars ?? 0;
+      const rec = save.clearedStages[st.id];
+      if (rec) {
+        earned += rec.stars;
+        clearedCount += 1;
+      }
     }
-    return { earned, total };
+    return { earned, total, clearedCount, stageCount: island.stages.length };
   }
 
   return (
@@ -60,7 +65,7 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
           const isUnlocked = save.unlockedIslands.includes(island.id);
           const isExpanded = expandedIsland === island.id;
           const partner = MONSTER_MAP[island.partnerMonsterId];
-          const { earned, total } = getIslandStars(island);
+          const { earned, total, clearedCount, stageCount } = getIslandProgress(island);
 
           return (
             <div
@@ -86,14 +91,22 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
                   <p className="island-sub">{island.subtitle}</p>
                   <div className="island-stats-row">
                     {isUnlocked ? (
-                      <span className="star-pill">
-                        <Star size={13} fill="#F59E0B" color="#F59E0B" />
-                        {earned} / {total}
-                      </span>
+                      <>
+                        <span className="star-pill">
+                          <Star size={13} fill="#F59E0B" color="#F59E0B" />
+                          {earned} / {total}
+                        </span>
+                        <span className="stage-count-pill">
+                          {clearedCount}/{stageCount} 關
+                        </span>
+                      </>
                     ) : (
-                      <span className="lock-pill">
-                        <Lock size={12} /> 尚未解鎖
-                      </span>
+                      <>
+                        <span className="lock-pill">
+                          <Lock size={12} /> 尚未解鎖
+                        </span>
+                        <span className="stage-count-pill">共 {stageCount} 關</span>
+                      </>
                     )}
                     <span className="partner-tag">守護獸：{partner.name}</span>
                   </div>
