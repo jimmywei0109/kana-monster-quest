@@ -12,6 +12,8 @@ const MISSING_VOICE_HINT =
 
 let audioPackPromise: Promise<Record<string, string>> | null = null;
 let audioPackCache: Record<string, string> | null = null;
+let advPackPromise: Promise<Record<string, string>> | null = null;
+let advPackCache: Record<string, string> | null = null;
 let currentAudioEl: HTMLAudioElement | null = null;
 let cachedJaVoice: SpeechSynthesisVoice | null = null;
 
@@ -30,6 +32,23 @@ function loadAudioPack(): Promise<Record<string, string>> {
       });
   }
   return audioPackPromise;
+}
+
+function loadAdvAudioPack(): Promise<Record<string, string>> {
+  if (advPackCache) return Promise.resolve(advPackCache);
+  if (!advPackPromise) {
+    advPackPromise = fetch('./assets/jp_audio_n3n1.json')
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((data: Record<string, string>) => {
+        advPackCache = data || {};
+        return advPackCache;
+      })
+      .catch(() => {
+        advPackCache = {};
+        return advPackCache;
+      });
+  }
+  return advPackPromise;
 }
 
 // Preload offline Japanese voice pack in the background on app boot
@@ -140,10 +159,14 @@ export async function speakJapanese(
 
   await stopSpeaking();
 
-  // 1. Primary: 100% offline bundled neural Japanese voice pack (works on ALL PCs & Android phones)
+  // 1. Primary: 100% offline bundled neural Japanese voice packs (core + lazy-loaded N3-N1 pack)
   const pack = await loadAudioPack();
   const normalizedKey = katakanaCharToHiragana(text);
-  const clipB64 = pack[text] ?? pack[normalizedKey];
+  let clipB64 = pack[text] ?? pack[normalizedKey];
+  if (!clipB64) {
+    const advPack = await loadAdvAudioPack();
+    clipB64 = advPack[text] ?? advPack[normalizedKey];
+  }
   if (clipB64) {
     const played = await playBundledBase64Mp3(clipB64, speed);
     if (played) {
