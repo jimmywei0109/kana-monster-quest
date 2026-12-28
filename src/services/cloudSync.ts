@@ -154,24 +154,67 @@ export async function pullCloudSave(
   return { row: { save: merged, updatedAtMs } };
 }
 
+function computeHighestLevel(save: SaveData): string {
+  const islands = save.unlockedIslands ?? [];
+  if (islands.includes('n1')) return 'N1';
+  if (islands.includes('n2')) return 'N2';
+  if (islands.includes('n3')) return 'N3';
+  if (islands.includes('n4')) return 'N4';
+  if (islands.includes('n5')) return 'N5';
+  return '五十音';
+}
+
 export async function pushCloudSave(
   userId: string,
-  save: SaveData
+  save: SaveData,
+  email = ''
 ): Promise<{ ok: boolean; error?: string }> {
   const sb = getClient();
   if (!sb) return { ok: false, error: '尚未設定雲端連線。' };
 
   const nowIso = new Date(save.updatedAt || Date.now()).toISOString();
-  const { error } = await sb.from('player_saves').upsert(
-    {
-      user_id: userId,
-      player_name: save.playerName || '冒險者',
-      save_json: save,
-      updated_at: nowIso,
-    },
-    { onConflict: 'user_id' }
-  );
+  const clearedValues = Object.values(save.clearedStages ?? {});
+  const clearedStages = clearedValues.length;
+  const totalStars = clearedValues.reduce((sum, r) => sum + (r.stars || 0), 0);
 
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
+  const richPayload = {
+    user_id: userId,
+    player_name: save.playerName || '冒險者',
+    email,
+    highest_level: computeHighestLevel(save),
+    cleared_stages: clearedStages,
+    total_stars: totalStars,
+    total_writes: save.totalWrites || 0,
+    total_reads: save.totalReads || 0,
+    streak_days: save.streakDays || 1,
+    save_json: save,
+    updated_at: nowIso,
+  };
+
+  const { error } = await sb
+    .from('player_saves')
+    .upsert(richPayload, { onConflict: 'user_id' });
+
+  if (!error) return { ok: true };
+
+  // Fallback if SQL migration for summary columns hasn't been executed yet
+  if (
+    error.code === '42703' ||
+    error.code === 'PGRST204' ||
+    error.message.toLowerCase().includes('column')
+  ) {
+    const fallback = await sb.from('player_saves').upsert(
+      {
+        user_id: userId,
+        player_name: save.playerName || '冒險者',
+        save_json: save,
+        updated_at: nowIso,
+      },
+      { onConflict: 'user_id' }
+    );
+    if (!fallback.error) return { ok: true };
+    return { ok: false, error: fallback.error.message };
+  }
+
+  return { ok: false, error: error.message };
 }

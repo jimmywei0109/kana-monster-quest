@@ -112,7 +112,7 @@ export const App: React.FC = () => {
         };
         skipNextAutoPushRef.current = true;
         setSaveRaw(stamped);
-        const pushRes = await pushCloudSave(user.id, stamped);
+        const pushRes = await pushCloudSave(user.id, stamped, user.email);
         if (pushRes.ok) {
           setSyncState('synced');
           setLastSyncedAt(Date.now());
@@ -202,7 +202,7 @@ export const App: React.FC = () => {
     }
     setSyncState('syncing');
     pushTimerRef.current = window.setTimeout(async () => {
-      const res = await pushCloudSave(cloudUser.id, saveRef.current);
+      const res = await pushCloudSave(cloudUser.id, saveRef.current, cloudUser.email);
       if (res.ok) {
         setSyncState('synced');
         setLastSyncedAt(Date.now());
@@ -224,7 +224,7 @@ export const App: React.FC = () => {
     const onOnline = async () => {
       if (conflictCloudSave) return;
       setSyncState('syncing');
-      const res = await pushCloudSave(cloudUser.id, saveRef.current);
+      const res = await pushCloudSave(cloudUser.id, saveRef.current, cloudUser.email);
       if (res.ok) {
         setSyncState('synced');
         setLastSyncedAt(Date.now());
@@ -396,7 +396,7 @@ export const App: React.FC = () => {
     skipNextAutoPushRef.current = true;
     setSaveRaw(stamped);
     setSyncState('syncing');
-    const res = await pushCloudSave(cloudUser.id, stamped);
+    const res = await pushCloudSave(cloudUser.id, stamped, cloudUser.email);
     if (res.ok) {
       setSyncState('synced');
       setLastSyncedAt(Date.now());
