@@ -2305,3 +2305,239 @@ ruby rt {
 .spin {
   animation: spinAnim 1s linear infinite;
 }
+
+/* ============================================================
+   V1.6 DEDICATED STORYBOOK LOGIN / TITLE SCREEN
+   ============================================================ */
+.splash-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: linear-gradient(180deg, #fff3f7 0%, #fffaf2 100%);
+}
+
+.splash-mascot {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+}
+
+.splash-title {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.splash-sub {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.login-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #fff5f8 0%, #fffaf2 100%);
+}
+
+.login-hero {
+  position: relative;
+  padding: 28px 18px 14px;
+  background-size: cover;
+  background-position: center bottom;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.login-hero-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 250, 242, 0.38) 0%,
+    rgba(255, 250, 242, 0.15) 55%,
+    rgba(255, 250, 242, 0.96) 100%
+  );
+  pointer-events: none;
+}
+
+.login-title-block {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.login-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--pink-dark);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(62, 44, 34, 0.1);
+}
+
+.login-logo {
+  margin: 6px 0 0;
+  font-size: 30px;
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: 1px;
+  text-shadow: 0 2px 0 #ffffff, 0 4px 12px rgba(255, 255, 255, 0.9);
+}
+
+.login-subtitle {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5c4942;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.login-mascots {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-top: 10px;
+  height: 114px;
+}
+
+.login-mascot {
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(62, 44, 34, 0.2));
+  animation: floatGentle 2.8s ease-in-out infinite;
+}
+
+.login-mascot.center {
+  width: 110px;
+  height: 110px;
+  z-index: 2;
+}
+
+.login-mascot.side-left {
+  width: 78px;
+  height: 78px;
+  margin-right: -12px;
+  animation-delay: 0.4s;
+}
+
+.login-mascot.side-right {
+  width: 78px;
+  height: 78px;
+  margin-left: -12px;
+  animation-delay: 0.8s;
+}
+
+.login-body {
+  flex: 1;
+  padding: 8px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.login-card {
+  width: 100%;
+  background: #ffffff;
+  border: 2px solid var(--border);
+  border-radius: 24px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 10px 28px rgba(74, 52, 40, 0.1);
+}
+
+.login-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--bg-cream);
+  padding: 4px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+}
+
+.login-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 800;
+  transition: all 0.15s ease;
+}
+
+.login-tab-btn.active {
+  background: #ffffff;
+  color: var(--pink-dark);
+  box-shadow: 0 2px 8px rgba(74, 52, 40, 0.1);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.login-field label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  padding-left: 2px;
+}
+
+.login-submit {
+  margin-top: 4px;
+}
+
+.login-guest-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 999px;
+}
+
+.login-guest-btn:hover {
+  color: var(--pink-dark);
+  background: rgba(236, 106, 145, 0.08);
+}
+
+.header-cloud-pill.guest {
+  border-color: var(--border);
+  background: #fff;
+  color: var(--ink-soft);
+}

@@ -3,6 +3,7 @@ import { BookOpen, Cloud, Compass, HeartHandshake, PenTool } from 'lucide-react'
 import { BattleView } from './components/BattleView';
 import type { SyncState } from './components/CloudAccountCard';
 import { KanaDojoView } from './components/KanaDojoView';
+import { LoginScreen } from './components/LoginScreen';
 import { MonsterParkView } from './components/MonsterParkView';
 import { PlacementQuizModal } from './components/PlacementQuizModal';
 import { ReviewAndSettingsView } from './components/ReviewAndSettingsView';
@@ -47,6 +48,14 @@ export const App: React.FC = () => {
 
   // Cloud sync state
   const [cloudUser, setCloudUser] = useState<CloudUser | null>(null);
+  const [authChecking, setAuthChecking] = useState<boolean>(isCloudConfigured);
+  const [guestMode, setGuestMode] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('kmq_guest_mode') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [syncState, setSyncState] = useState<SyncState>('idle');
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
   const [conflictCloudSave, setConflictCloudSave] = useState<SaveData | null>(null);
@@ -144,13 +153,22 @@ export const App: React.FC = () => {
 
   // Initialize Supabase session on app startup
   useEffect(() => {
-    if (!isCloudConfigured) return;
+    if (!isCloudConfigured) {
+      setAuthChecking(false);
+      return;
+    }
     let active = true;
-    getCloudUser().then((u) => {
-      if (!active || !u) return;
-      setCloudUser(u);
-      reconcileWithCloud(u, false);
-    });
+    getCloudUser()
+      .then((u) => {
+        if (!active) return;
+        if (u) {
+          setCloudUser(u);
+          reconcileWithCloud(u, false);
+        }
+      })
+      .finally(() => {
+        if (active) setAuthChecking(false);
+      });
     const unsub = subscribeAuthState((u) => {
       if (!active) return;
       setCloudUser(u);
@@ -388,10 +406,43 @@ export const App: React.FC = () => {
     }
   }
 
+  const showLoginScreen = isCloudConfigured && !authChecking && !cloudUser && !guestMode;
+
   return (
     <div className="app-viewport">
       <div className="phone-shell">
-        {activeStage ? (
+        {authChecking ? (
+          <div className="splash-screen">
+            <img
+              src="./assets/monster_mochikana.png"
+              alt="載入中"
+              className="splash-mascot bounce-gentle"
+            />
+            <div className="splash-title">假名小怪獸：日語冒險</div>
+            <div className="splash-sub">正在讀取冒險存檔…</div>
+          </div>
+        ) : showLoginScreen ? (
+          <LoginScreen
+            onAuthSuccess={(u) => {
+              setCloudUser(u);
+              setGuestMode(false);
+              try {
+                sessionStorage.removeItem('kmq_guest_mode');
+              } catch {
+                // ignore
+              }
+              reconcileWithCloud(u, true);
+            }}
+            onContinueAsGuest={() => {
+              setGuestMode(true);
+              try {
+                sessionStorage.setItem('kmq_guest_mode', '1');
+              } catch {
+                // ignore
+              }
+            }}
+          />
+        ) : activeStage ? (
           <BattleView
             stage={activeStage.stage}
             save={save}
@@ -415,7 +466,7 @@ export const App: React.FC = () => {
                 />
                 <div>
                   <h1 className="app-title">
-                    假名小怪獸：日語冒險 <span className="ver-chip">v1.5 雲端</span>
+                    假名小怪獸：日語冒險 <span className="ver-chip">v1.6</span>
                   </h1>
                   <div className="header-sub">
                     {activeEvo.current.badge} {activePartner.name} Lv.
@@ -424,12 +475,23 @@ export const App: React.FC = () => {
                 </div>
               </div>
               <div className="header-pills">
-                {cloudUser && (
+                {isCloudConfigured && (
                   <button
                     type="button"
-                    className={`header-cloud-pill ${syncState}`}
-                    onClick={() => setTab('review')}
-                    title="雲端同步狀態"
+                    className={`header-cloud-pill ${cloudUser ? syncState : 'guest'}`}
+                    onClick={() => {
+                      if (!cloudUser) {
+                        setGuestMode(false);
+                        try {
+                          sessionStorage.removeItem('kmq_guest_mode');
+                        } catch {
+                          // ignore
+                        }
+                      } else {
+                        setTab('review');
+                      }
+                    }}
+                    title={cloudUser ? '雲端同步狀態' : '前往登入頁面'}
                   >
                     <Cloud size={13} />
                   </button>
@@ -488,7 +550,13 @@ export const App: React.FC = () => {
                   onCloudSignedOut={() => {
                     setCloudUser(null);
                     setSyncState('idle');
-                    showToast('已登出雲端帳號，目前以本機離線模式遊玩。');
+                    setGuestMode(false);
+                    try {
+                      sessionStorage.removeItem('kmq_guest_mode');
+                    } catch {
+                      // ignore
+                    }
+                    showToast('已登出帳號，歡迎隨時再登入！');
                   }}
                   onManualSync={() => {
                     if (cloudUser) reconcileWithCloud(cloudUser, true);
