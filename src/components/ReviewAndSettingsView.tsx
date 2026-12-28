@@ -11,11 +11,19 @@ import {
 } from 'lucide-react';
 import { getSpeakingEngine } from '../services/speakingBridge';
 import { exportSaveCode, getDueSrsRecords } from '../services/storage';
+import type { CloudUser } from '../services/cloudSync';
 import type { SaveData } from '../types/game';
+import { CloudAccountCard, type SyncState } from './CloudAccountCard';
 import { SpeakButton } from './SpeakButton';
 
 interface ReviewAndSettingsViewProps {
   save: SaveData;
+  cloudUser: CloudUser | null;
+  syncState: SyncState;
+  lastSyncedAt: number | null;
+  onCloudAuthSuccess: (user: CloudUser) => void;
+  onCloudSignedOut: () => void;
+  onManualSync: () => void;
   onStartSrsQuest: () => void;
   onToggleFurigana: () => void;
   onToggleAutoSpeak: () => void;
@@ -27,6 +35,12 @@ interface ReviewAndSettingsViewProps {
 
 export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
   save,
+  cloudUser,
+  syncState,
+  lastSyncedAt,
+  onCloudAuthSuccess,
+  onCloudSignedOut,
+  onManualSync,
   onStartSrsQuest,
   onToggleFurigana,
   onToggleAutoSpeak,
@@ -60,6 +74,16 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
         <h2>複習委託與存檔</h2>
         <span className="section-pill">離線可用</span>
       </div>
+
+      {/* Cloud Account & Multi-device Auto-Sync */}
+      <CloudAccountCard
+        user={cloudUser}
+        syncState={syncState}
+        lastSyncedAt={lastSyncedAt}
+        onAuthSuccess={onCloudAuthSuccess}
+        onSignedOut={onCloudSignedOut}
+        onManualSync={onManualSync}
+      />
 
       {/* Stats Summary */}
       <div className="stats-cards">

@@ -2110,3 +2110,198 @@ ruby rt {
   font-size: 11px;
   font-weight: 800;
 }
+
+/* ============================================================
+   V1.5 CLOUD ACCOUNT & CONFLICT RESOLUTION STYLES
+   ============================================================ */
+.header-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.header-cloud-pill {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1.5px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0284c7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-cloud-pill.offline,
+.header-cloud-pill.error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.cloud-card {
+  background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
+  border-color: #bae6fd;
+}
+
+.cloud-card.connected {
+  background: linear-gradient(135deg, #ecfdf5 0%, #f0f9ff 100%);
+  border-color: #6ee7b7;
+}
+
+.cloud-card code {
+  background: #e0f2fe;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+.cloud-status-pill {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.cloud-status-pill.synced {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.cloud-status-pill.error,
+.cloud-status-pill.offline {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.cloud-user-box {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 12px;
+}
+
+.cloud-user-name {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.cloud-user-email {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.cloud-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.cloud-tabs .script-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cloud-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cloud-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: #fff;
+  font-size: 13.5px;
+  font-family: inherit;
+  color: var(--ink);
+}
+
+.cloud-input:focus {
+  outline: none;
+  border-color: #38bdf8;
+}
+
+.cloud-msg {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+.cloud-msg.ok {
+  background: var(--mint-soft);
+  color: #065f46;
+}
+
+.cloud-msg.err {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.cloud-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.conflict-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.conflict-box {
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-cream);
+}
+
+.conflict-box.cloud {
+  border-color: #7dd3fc;
+  background: #f0f9ff;
+}
+
+.conflict-box-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.conflict-box ul {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+
+.conflict-box .btn-primary,
+.conflict-box .btn-secondary {
+  font-size: 12.5px;
+  padding: 9px 8px;
+}
+
+@keyframes spinAnim {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: spinAnim 1s linear infinite;
+}

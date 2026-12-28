@@ -153,4 +153,5 @@ export interface SaveData {
   totalReads: number;
   streakDays: number;
   lastPlayedDate: string;
+  updatedAt: number;
 }

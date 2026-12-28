@@ -45,6 +45,7 @@ export function createInitialSave(): SaveData {
     totalReads: 0,
     streakDays: 1,
     lastPlayedDate: todayStr(),
+    updatedAt: 0,
   };
 }
 
@@ -83,6 +84,26 @@ export function persistSave(save: SaveData): void {
   } catch {
     // ignore storage quota failures
   }
+}
+
+export function hasMeaningfulProgress(save: SaveData): boolean {
+  return (
+    Object.keys(save.clearedStages).length > 0 ||
+    save.totalWrites > 0 ||
+    save.totalReads > 0 ||
+    Object.keys(save.masteredKana).length > 0 ||
+    save.unlockedIslands.length > 1
+  );
+}
+
+export function summarizeSave(save: SaveData) {
+  return {
+    clearedCount: Object.keys(save.clearedStages).length,
+    totalWrites: save.totalWrites,
+    totalReads: save.totalReads,
+    unlockedIslands: save.unlockedIslands.length,
+    updatedAt: save.updatedAt || 0,
+  };
 }
 
 export function exportSaveCode(save: SaveData): string {
