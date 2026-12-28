@@ -2653,6 +2653,7 @@ ruby rt {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .vocab-subtab {
@@ -2680,6 +2681,7 @@ ruby rt {
   position: relative;
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .vocab-search-icon {
@@ -2718,7 +2720,8 @@ ruby rt {
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding-bottom: 4px;
+  flex-shrink: 0;
 }
 
 .vocab-filter-pill {
