@@ -136,6 +136,15 @@ export interface StageClearRecord {
   clearedAt: number;
 }
 
+export interface StarredVocabItem {
+  word: string;
+  reading: string;
+  meaning: string;
+  level: IslandId;
+  note?: string;
+  starredAt: number;
+}
+
 export interface SaveData {
   version: number;
   playerName: string;
@@ -148,6 +157,7 @@ export interface SaveData {
   autoSpeak: boolean;
   speechSpeed: SpeechSpeed;
   masteredKana: Record<string, boolean>;
+  starredVocab: Record<string, StarredVocabItem>;
   srs: Record<string, SrsRecord>;
   totalWrites: number;
   totalReads: number;

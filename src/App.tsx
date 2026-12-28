@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Cloud, Compass, HeartHandshake, PenTool } from 'lucide-react';
+import { BookMarked, BookOpen, Cloud, Compass, HeartHandshake, PenTool } from 'lucide-react';
 import { BattleView } from './components/BattleView';
 import type { SyncState } from './components/CloudAccountCard';
 import { KanaDojoView } from './components/KanaDojoView';
@@ -8,6 +8,7 @@ import { MonsterParkView } from './components/MonsterParkView';
 import { PlacementQuizModal } from './components/PlacementQuizModal';
 import { ReviewAndSettingsView } from './components/ReviewAndSettingsView';
 import { SyncConflictModal } from './components/SyncConflictModal';
+import { VocabBankView } from './components/VocabBankView';
 import { WorldMapView } from './components/WorldMapView';
 import { ISLANDS, ISLAND_MAP, findChallengeById } from './data/curriculum';
 import { MONSTER_MAP, getEvolutionInfo } from './data/monsters';
@@ -32,7 +33,7 @@ import {
 } from './services/storage';
 import type { Challenge, IslandId, SaveData, StageDef } from './types/game';
 
-type NavTab = 'map' | 'dojo' | 'park' | 'review';
+type NavTab = 'map' | 'dojo' | 'vocab' | 'park' | 'review';
 
 export const App: React.FC = () => {
   const [save, setSaveRaw] = useState<SaveData>(() => loadSave());
@@ -235,6 +236,52 @@ export const App: React.FC = () => {
   }, [cloudUser, conflictCloudSave]);
 
   const dueSrs = useMemo(() => getDueSrsRecords(save), [save]);
+  const starredCount = useMemo(
+    () => Object.keys(save.starredVocab ?? {}).length,
+    [save.starredVocab]
+  );
+
+  function handleToggleStarVocab(item: {
+    word: string;
+    reading: string;
+    meaning: string;
+    level: IslandId;
+  }) {
+    const key = item.word.trim();
+    if (!key) return;
+    const already = Boolean(saveRef.current.starredVocab?.[key]);
+    updateSave((prev) => {
+      const nextMap = { ...(prev.starredVocab ?? {}) };
+      if (nextMap[key]) {
+        delete nextMap[key];
+      } else {
+        nextMap[key] = {
+          word: key,
+          reading: item.reading,
+          meaning: item.meaning,
+          level: item.level,
+          starredAt: Date.now(),
+        };
+      }
+      return { ...prev, starredVocab: nextMap };
+    });
+    showToast(already ? `已將「${key}」移出星星備忘錄` : `⭐ 已將「${key}」加入星星備忘錄！`);
+  }
+
+  function handleUpdateStarNote(word: string, note: string) {
+    updateSave((prev) => {
+      const cur = prev.starredVocab?.[word];
+      if (!cur) return prev;
+      return {
+        ...prev,
+        starredVocab: {
+          ...prev.starredVocab,
+          [word]: { ...cur, note },
+        },
+      };
+    });
+    showToast('備忘筆記已儲存！');
+  }
   const activePartner = MONSTER_MAP[save.activeMonsterId] ?? MONSTER_MAP.mochikana;
   const activePartnerState = save.monsters[activePartner.id] ?? {
     unlocked: true,
@@ -449,6 +496,7 @@ export const App: React.FC = () => {
             isSrsQuest={activeStage.isSrs}
             onToggleFurigana={handleToggleFurigana}
             onToggleSpeechSpeed={handleToggleSpeechSpeed}
+            onToggleStar={handleToggleStarVocab}
             onAudioHint={showToast}
             onAttemptChallenge={handleAttemptChallenge}
             onCompleteStage={handleCompleteStage}
@@ -466,7 +514,7 @@ export const App: React.FC = () => {
                 />
                 <div>
                   <h1 className="app-title">
-                    假名小怪獸：日語冒險 <span className="ver-chip">v1.6</span>
+                    假名小怪獸：日語冒險 <span className="ver-chip">v1.7</span>
                   </h1>
                   <div className="header-sub">
                     {activeEvo.current.badge} {activePartner.name} Lv.
@@ -516,7 +564,9 @@ export const App: React.FC = () => {
                   autoSpeak={save.autoSpeak}
                   speechSpeed={save.speechSpeed}
                   masteredKana={save.masteredKana}
+                  starredVocab={save.starredVocab}
                   onToggleSpeed={handleToggleSpeechSpeed}
+                  onToggleStar={handleToggleStarVocab}
                   onAudioHint={showToast}
                   onPracticeWriteSuccess={(char) =>
                     updateSave((prev) => ({
@@ -525,6 +575,16 @@ export const App: React.FC = () => {
                       masteredKana: { ...prev.masteredKana, [char]: true },
                     }))
                   }
+                />
+              )}
+              {tab === 'vocab' && (
+                <VocabBankView
+                  starredVocab={save.starredVocab}
+                  speechSpeed={save.speechSpeed}
+                  onToggleSpeed={handleToggleSpeechSpeed}
+                  onToggleStar={handleToggleStarVocab}
+                  onUpdateStarNote={handleUpdateStarNote}
+                  onAudioHint={showToast}
                 />
               )}
               {tab === 'park' && (
@@ -579,7 +639,7 @@ export const App: React.FC = () => {
                 className={`nav-btn ${tab === 'map' ? 'active' : ''}`}
                 onClick={() => setTab('map')}
               >
-                <Compass size={20} />
+                <Compass size={19} />
                 <span>冒險地圖</span>
               </button>
               <button
@@ -587,15 +647,28 @@ export const App: React.FC = () => {
                 className={`nav-btn ${tab === 'dojo' ? 'active' : ''}`}
                 onClick={() => setTab('dojo')}
               >
-                <PenTool size={20} />
-                <span>五十音道場</span>
+                <PenTool size={19} />
+                <span>五十音</span>
+              </button>
+              <button
+                type="button"
+                className={`nav-btn ${tab === 'vocab' ? 'active' : ''}`}
+                onClick={() => setTab('vocab')}
+              >
+                <div className="nav-icon-wrap">
+                  <BookMarked size={19} />
+                  {starredCount > 0 && (
+                    <span className="nav-dot star-dot">{starredCount}</span>
+                  )}
+                </div>
+                <span>單字庫</span>
               </button>
               <button
                 type="button"
                 className={`nav-btn ${tab === 'park' ? 'active' : ''}`}
                 onClick={() => setTab('park')}
               >
-                <HeartHandshake size={20} />
+                <HeartHandshake size={19} />
                 <span>怪獸樂園</span>
               </button>
               <button
@@ -604,10 +677,10 @@ export const App: React.FC = () => {
                 onClick={() => setTab('review')}
               >
                 <div className="nav-icon-wrap">
-                  <BookOpen size={20} />
+                  <BookOpen size={19} />
                   {dueSrs.length > 0 && <span className="nav-dot">{dueSrs.length}</span>}
                 </div>
-                <span>複習與存檔</span>
+                <span>存檔複習</span>
               </button>
             </nav>
           </>

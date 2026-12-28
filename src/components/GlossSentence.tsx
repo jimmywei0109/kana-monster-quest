@@ -1,11 +1,20 @@
 import React, { useState } from 'react';
-import type { GlossToken, SpeechSpeed } from '../types/game';
+import type { GlossToken, IslandId, SpeechSpeed, StarredVocabItem } from '../types/game';
 import { SpeakButton } from './SpeakButton';
+import { StarButton } from './StarButton';
 
 interface GlossSentenceProps {
   tokens: GlossToken[];
   showFurigana: boolean;
   speechSpeed: SpeechSpeed;
+  islandId?: IslandId;
+  starredVocab?: Record<string, StarredVocabItem>;
+  onToggleStar?: (item: {
+    word: string;
+    reading: string;
+    meaning: string;
+    level: IslandId;
+  }) => void;
   size?: 'md' | 'lg';
   showSpeakSentence?: boolean;
   onAudioHint?: (msg: string) => void;
@@ -15,6 +24,9 @@ export const GlossSentence: React.FC<GlossSentenceProps> = ({
   tokens,
   showFurigana,
   speechSpeed,
+  islandId = 'n5',
+  starredVocab,
+  onToggleStar,
   size = 'md',
   showSpeakSentence = true,
   onAudioHint,
@@ -86,6 +98,22 @@ export const GlossSentence: React.FC<GlossSentenceProps> = ({
               label="聽發音"
               onHint={onAudioHint}
             />
+            {onToggleStar && selected.meaning && (
+              <StarButton
+                starred={Boolean(
+                  starredVocab?.[selected.text.replace(/[、。！？「」\s]+$/g, '').trim()]
+                )}
+                label="收藏"
+                onToggle={() =>
+                  onToggleStar({
+                    word: selected.text.replace(/[、。！？「」\s]+$/g, '').trim(),
+                    reading: selected.reading ?? '',
+                    meaning: selected.meaning ?? '',
+                    level: islandId,
+                  })
+                }
+              />
+            )}
             <button
               type="button"
               className="gloss-pop-close"

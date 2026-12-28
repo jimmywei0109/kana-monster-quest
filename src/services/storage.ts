@@ -40,6 +40,7 @@ export function createInitialSave(): SaveData {
     autoSpeak: true,
     speechSpeed: 'normal',
     masteredKana: {},
+    starredVocab: {},
     srs: {},
     totalWrites: 0,
     totalReads: 0,
@@ -61,6 +62,7 @@ export function loadSave(): SaveData {
       monsters: { ...base.monsters, ...(parsed.monsters ?? {}) },
       clearedStages: parsed.clearedStages ?? {},
       masteredKana: parsed.masteredKana ?? {},
+      starredVocab: parsed.starredVocab ?? {},
       srs: parsed.srs ?? {},
       unlockedIslands:
         Array.isArray(parsed.unlockedIslands) && parsed.unlockedIslands.length > 0

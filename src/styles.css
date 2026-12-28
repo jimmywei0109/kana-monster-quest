@@ -504,10 +504,10 @@ button {
 /* Bottom Navigation */
 .bottom-nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: #ffffff;
   border-top: 1.5px solid var(--border);
-  padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 2px calc(8px + env(safe-area-inset-bottom, 0px));
   flex-shrink: 0;
 }
 
@@ -2540,4 +2540,341 @@ ruby rt {
   border-color: var(--border);
   background: #fff;
   color: var(--ink-soft);
+}
+
+/* ============================================================
+   V1.7 VOCABULARY BANK, STAR MEMO & MULTI-EXAMPLE KANA DOJO
+   ============================================================ */
+.nav-dot.star-dot {
+  background: #f59e0b;
+}
+
+.star-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--ink-soft);
+  border-radius: 999px;
+  font-weight: 800;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.star-btn.star-sm {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.star-btn.star-md {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.star-btn.starred {
+  background: #fef3c7;
+  border-color: #fbbf24;
+  color: #b45309;
+}
+
+.star-btn:active {
+  transform: scale(0.9);
+}
+
+.write-example-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.dojo-examples-box {
+  background: var(--bg-cream);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dojo-examples-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.dojo-examples-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dojo-ex-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #f0e4d6;
+  border-radius: 11px;
+  padding: 6px 8px;
+}
+
+.dojo-ex-text {
+  font-size: 12.5px;
+  line-height: 1.35;
+  flex: 1;
+  min-width: 0;
+}
+
+.dojo-ex-ro {
+  color: var(--pink-dark);
+  font-size: 11.5px;
+}
+
+.dojo-ex-zh {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.dojo-ex-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* Vocab Bank Page */
+.vocab-subtabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.vocab-subtab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.vocab-subtab.active {
+  background: #fffbeb;
+  border-color: #fbbf24;
+  color: #92400e;
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.14);
+}
+
+.vocab-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.vocab-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.vocab-search-input {
+  width: 100%;
+  padding: 10px 32px 10px 34px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--ink);
+}
+
+.vocab-search-input:focus {
+  outline: none;
+  border-color: var(--pink);
+}
+
+.vocab-search-clear {
+  position: absolute;
+  right: 10px;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.vocab-filter-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.vocab-filter-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.vocab-filter-pill.active {
+  background: var(--pink);
+  border-color: var(--pink);
+  color: #ffffff;
+}
+
+.vocab-count-bar {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.vocab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vocab-card {
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 3px 10px rgba(74, 52, 40, 0.05);
+}
+
+.vocab-card.starred-card {
+  border-color: #fcd34d;
+  background: linear-gradient(135deg, #fffdf5 0%, #ffffff 100%);
+}
+
+.vocab-card-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vocab-word-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.vocab-word-top {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.vocab-word {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.vocab-reading {
+  font-size: 12px;
+  color: var(--pink-dark);
+  font-weight: 700;
+}
+
+.vocab-level-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-cream);
+  color: var(--ink-soft);
+}
+
+.vocab-level-tag.lv-kana { background: #fce7f3; color: #be185d; }
+.vocab-level-tag.lv-n5 { background: #fef3c7; color: #b45309; }
+.vocab-level-tag.lv-n4 { background: #d1fae5; color: #047857; }
+.vocab-level-tag.lv-n3 { background: #ffedd5; color: #c2410c; }
+.vocab-level-tag.lv-n2 { background: #dbeafe; color: #1d4ed8; }
+.vocab-level-tag.lv-n1 { background: #ede9fe; color: #6d28d9; }
+
+.vocab-meaning {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.vocab-source {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
+.vocab-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vocab-note-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  border: 1px dashed #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+  border-radius: 10px;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+
+.vocab-note-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vocab-note-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.vocab-empty-card {
+  background: #ffffff;
+  border: 1.5px dashed #fcd34d;
+  border-radius: 20px;
+  padding: 24px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.vocab-empty-card h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.vocab-empty-card p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.55;
 }

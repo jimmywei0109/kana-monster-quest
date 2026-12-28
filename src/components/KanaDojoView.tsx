@@ -2,16 +2,24 @@ import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Gauge, Volume2 } from 'lucide-react';
 import { HIRAGANA_LIST, KATAKANA_LIST } from '../data/kanaChart';
 import { speakJapanese } from '../services/ttsService';
-import type { SpeechSpeed } from '../types/game';
+import type { IslandId, SpeechSpeed, StarredVocabItem } from '../types/game';
 import type { GradeResult } from '../utils/strokeGrader';
 import { HandwritingPad } from './HandwritingPad';
 import { SpeakButton } from './SpeakButton';
+import { StarButton } from './StarButton';
 
 interface KanaDojoViewProps {
   autoSpeak: boolean;
   speechSpeed: SpeechSpeed;
   masteredKana: Record<string, boolean>;
+  starredVocab: Record<string, StarredVocabItem>;
   onToggleSpeed: () => void;
+  onToggleStar: (item: {
+    word: string;
+    reading: string;
+    meaning: string;
+    level: IslandId;
+  }) => void;
   onPracticeWriteSuccess: (char: string) => void;
   onAudioHint: (msg: string) => void;
 }
@@ -20,7 +28,9 @@ export const KanaDojoView: React.FC<KanaDojoViewProps> = ({
   autoSpeak,
   speechSpeed,
   masteredKana,
+  starredVocab,
   onToggleSpeed,
+  onToggleStar,
   onPracticeWriteSuccess,
   onAudioHint,
 }) => {
@@ -143,18 +153,46 @@ export const KanaDojoView: React.FC<KanaDojoViewProps> = ({
               />
             </div>
             <p className="dojo-hint">🖌️ {selected.hint}</p>
-            <div className="dojo-sample-row">
-              <span className="dojo-sample">
-                例詞：<strong>{selected.sampleWord}</strong>（{selected.sampleReading}）＝{' '}
-                {selected.sampleMeaning}
-              </span>
-              <SpeakButton
-                text={selected.sampleWord}
-                speed={speechSpeed}
-                label="例詞"
-                onHint={onAudioHint}
-              />
-            </div>
+          </div>
+        </div>
+
+        {/* 3 Rich Example Words with Audio & Star Bookmark */}
+        <div className="dojo-examples-box">
+          <div className="dojo-examples-title">常用單字範例（點 🔊 聽發音・點 ☆ 存進星星區）</div>
+          <div className="dojo-examples-list">
+            {selected.examples.map((ex) => {
+              const isStarred = Boolean(starredVocab[ex.word]);
+              return (
+                <div key={ex.word} className="dojo-ex-row">
+                  <div className="dojo-ex-text">
+                    <strong>{ex.word}</strong>
+                    <span className="dojo-ex-ro">（{ex.reading}）</span>
+                    <span className="dojo-ex-zh">＝ {ex.meaning}</span>
+                  </div>
+                  <div className="dojo-ex-actions">
+                    <SpeakButton
+                      text={ex.word}
+                      speed={speechSpeed}
+                      variant="icon"
+                      size="md"
+                      title={`聽「${ex.word}」發音`}
+                      onHint={onAudioHint}
+                    />
+                    <StarButton
+                      starred={isStarred}
+                      onToggle={() =>
+                        onToggleStar({
+                          word: ex.word,
+                          reading: ex.reading,
+                          meaning: ex.meaning,
+                          level: 'kana',
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 

@@ -10,11 +10,19 @@ import {
 } from 'lucide-react';
 import { MONSTER_MAP, getEvolutionInfo } from '../data/monsters';
 import { getSpeakTextForWrite, speakJapanese } from '../services/ttsService';
-import type { Challenge, ReadChallenge, SaveData, StageDef, WriteChallenge } from '../types/game';
+import type {
+  Challenge,
+  IslandId,
+  ReadChallenge,
+  SaveData,
+  StageDef,
+  WriteChallenge,
+} from '../types/game';
 import type { GradeResult } from '../utils/strokeGrader';
 import { GlossSentence } from './GlossSentence';
 import { HandwritingPad } from './HandwritingPad';
 import { SpeakButton } from './SpeakButton';
+import { StarButton } from './StarButton';
 
 interface BattleViewProps {
   stage: StageDef;
@@ -22,6 +30,12 @@ interface BattleViewProps {
   isSrsQuest?: boolean;
   onToggleFurigana: () => void;
   onToggleSpeechSpeed: () => void;
+  onToggleStar: (item: {
+    word: string;
+    reading: string;
+    meaning: string;
+    level: IslandId;
+  }) => void;
   onAudioHint: (msg: string) => void;
   onAttemptChallenge: (challenge: Challenge, isCorrect: boolean) => void;
   onCompleteStage: (result: {
@@ -39,6 +53,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
   isSrsQuest = false,
   onToggleFurigana,
   onToggleSpeechSpeed,
+  onToggleStar,
   onAudioHint,
   onAttemptChallenge,
   onCompleteStage,
@@ -393,6 +408,9 @@ export const BattleView: React.FC<BattleViewProps> = ({
               tokens={stage.introDialogue.tokens}
               showFurigana={save.showFurigana}
               speechSpeed={save.speechSpeed}
+              islandId={stage.islandId}
+              starredVocab={save.starredVocab}
+              onToggleStar={onToggleStar}
               onAudioHint={onAudioHint}
               size="lg"
             />
@@ -426,12 +444,25 @@ export const BattleView: React.FC<BattleViewProps> = ({
                     例詞：<strong>{writeChallenge.example.word}</strong>（
                     {writeChallenge.example.reading}）＝ {writeChallenge.example.meaning}
                   </span>
-                  <SpeakButton
-                    text={writeChallenge.example.word}
-                    speed={save.speechSpeed}
-                    label="例詞"
-                    onHint={onAudioHint}
-                  />
+                  <div className="write-example-actions">
+                    <SpeakButton
+                      text={writeChallenge.example.word}
+                      speed={save.speechSpeed}
+                      label="例詞"
+                      onHint={onAudioHint}
+                    />
+                    <StarButton
+                      starred={Boolean(save.starredVocab[writeChallenge.example.word])}
+                      onToggle={() =>
+                        onToggleStar({
+                          word: writeChallenge.example!.word,
+                          reading: writeChallenge.example!.reading,
+                          meaning: writeChallenge.example!.meaning,
+                          level: writeChallenge.islandId,
+                        })
+                      }
+                    />
+                  </div>
                 </div>
               )}
             </div>
@@ -458,6 +489,9 @@ export const BattleView: React.FC<BattleViewProps> = ({
                 tokens={readChallenge.promptTokens}
                 showFurigana={save.showFurigana}
                 speechSpeed={save.speechSpeed}
+                islandId={readChallenge.islandId}
+                starredVocab={save.starredVocab}
+                onToggleStar={onToggleStar}
                 onAudioHint={onAudioHint}
                 size="lg"
               />

@@ -143,6 +143,7 @@ export async function pullCloudSave(
     monsters: { ...base.monsters, ...(parsed.monsters ?? {}) },
     clearedStages: parsed.clearedStages ?? {},
     masteredKana: parsed.masteredKana ?? {},
+    starredVocab: parsed.starredVocab ?? {},
     srs: parsed.srs ?? {},
     unlockedIslands:
       Array.isArray(parsed.unlockedIslands) && parsed.unlockedIslands.length > 0
