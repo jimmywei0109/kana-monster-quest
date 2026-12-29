@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <radialGradient id="dragon" cx="42%" cy="35%" r="68%">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="60%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </radialGradient>
+    <radialGradient id="orb" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#FDE68A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </radialGradient>
+  </defs>
+  <!-- Cloud mane behind head -->
+  <g fill="#FFFDF7" stroke="#6482A3" stroke-width="3.5">
+    <circle cx="62" cy="122" r="22"/>
+    <circle cx="178" cy="122" r="22"/>
+    <circle cx="74" cy="148" r="20"/>
+    <circle cx="166" cy="148" r="20"/>
+  </g>
+  <!-- Cute tail -->
+  <path d="M168 184 C202 184 216 154 204 134 C196 124 184 136 188 150 C192 162 182 170 164 170" fill="#7DD3FC" stroke="#3B698C" stroke-width="4" stroke-linecap="round"/>
+  <!-- Dragon horns -->
+  <path d="M90 66 C82 44 92 34 100 44 C104 50 102 60 104 66" fill="#FDE68A" stroke="#8C6239" stroke-width="3.5"/>
+  <path d="M150 66 C158 44 148 34 140 44 C136 50 138 60 136 66" fill="#FDE68A" stroke="#8C6239" stroke-width="3.5"/>
+  <!-- Body & head -->
+  <ellipse cx="120" cy="166" rx="54" ry="42" fill="url(#dragon)" stroke="#3B698C" stroke-width="4"/>
+  <ellipse cx="120" cy="108" rx="56" ry="48" fill="url(#dragon)" stroke="#3B698C" stroke-width="4"/>
+  <!-- Eyes & smile -->
+  <circle cx="98" cy="106" r="9.5" fill="#1E3A5F"/>
+  <circle cx="95" cy="102" r="3.2" fill="#FFF"/>
+  <circle cx="142" cy="106" r="9.5" fill="#1E3A5F"/>
+  <circle cx="139" cy="102" r="3.2" fill="#FFF"/>
+  <ellipse cx="80" cy="120" rx="11" ry="6" fill="#FDA4AF" opacity="0.65"/>
+  <ellipse cx="160" cy="120" rx="11" ry="6" fill="#FDA4AF" opacity="0.65"/>
+  <path d="M108 122 Q120 132 132 122" fill="none" stroke="#1E3A5F" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Glowing jade-gold pearl orb hugged in front -->
+  <circle cx="120" cy="172" r="24" fill="url(#orb)" stroke="#B45309" stroke-width="3.5"/>
+  <ellipse cx="112" cy="164" rx="7" ry="4" fill="#FFFFFF" opacity="0.8"/>
+  <!-- Paws hugging orb -->
+  <ellipse cx="94" cy="172" rx="11" ry="9" fill="#BAE6FD" stroke="#3B698C" stroke-width="3"/>
+  <ellipse cx="146" cy="172" rx="11" ry="9" fill="#BAE6FD" stroke="#3B698C" stroke-width="3"/>
+  <ellipse cx="92" cy="206" rx="14" ry="9" fill="#BAE6FD" stroke="#3B698C" stroke-width="3.5"/>
+  <ellipse cx="148" cy="206" rx="14" ry="9" fill="#BAE6FD" stroke="#3B698C" stroke-width="3.5"/>
+</svg>

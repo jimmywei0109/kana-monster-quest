@@ -1,24 +1,32 @@
 import React from 'react';
 import { Check, Cookie, Heart, Lock, Sparkles, Wand2 } from 'lucide-react';
+import { KO_MONSTERS } from '../data/koMonsters';
+import { KO_LEVEL_LABELS } from '../data/koVocabBank';
 import { MONSTERS, getEvolutionInfo } from '../data/monsters';
+import { LEVEL_LABELS } from '../data/vocabBank';
 import { xpNeededForNextLevel } from '../services/storage';
-import type { SaveData } from '../types/game';
+import type { LearningLang, SaveData } from '../types/game';
 
 interface MonsterParkViewProps {
+  lang: LearningLang;
   save: SaveData;
   onSelectActive: (monsterId: string) => void;
   onFeedMonster: (monsterId: string) => void;
 }
 
 export const MonsterParkView: React.FC<MonsterParkViewProps> = ({
+  lang,
   save,
   onSelectActive,
   onFeedMonster,
 }) => {
+  const monsters = lang === 'ko' ? KO_MONSTERS : MONSTERS;
+  const levelLabels = lang === 'ko' ? KO_LEVEL_LABELS : LEVEL_LABELS;
+
   return (
     <div className="page-scroll">
       <div className="section-header">
-        <h2>怪獸夥伴樂園</h2>
+        <h2>{lang === 'ko' ? '韓語怪獸夥伴樂園' : '日語怪獸夥伴樂園'}</h2>
         <span className="snack-pill">
           <Cookie size={14} /> 點心：{save.snacks}
         </span>
@@ -29,7 +37,7 @@ export const MonsterParkView: React.FC<MonsterParkViewProps> = ({
       </p>
 
       <div className="monster-grid">
-        {MONSTERS.map((m) => {
+        {monsters.map((m) => {
           const st = save.monsters[m.id] ?? {
             unlocked: false,
             level: 1,
@@ -91,7 +99,7 @@ export const MonsterParkView: React.FC<MonsterParkViewProps> = ({
                     </>
                   ) : (
                     <div className="monster-locked-hint">
-                      <Lock size={13} /> 解鎖對應島嶼（{m.islandId.toUpperCase()}）即可收服！
+                      <Lock size={13} /> 解鎖對應島嶼（{levelLabels[m.islandId]}）即可收服！
                     </div>
                   )}
                 </div>

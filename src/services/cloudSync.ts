@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import type { SaveData } from '../types/game';
-import { createInitialSave } from './storage';
+import { hydrateSave } from './storage';
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
 const SUPABASE_ANON_KEY =
@@ -131,38 +131,47 @@ export async function pullCloudSave(
   if (error) return { row: null, error: error.message };
   if (!data || !data.save_json) return { row: null };
 
-  const base = createInitialSave();
   const parsed = data.save_json as Partial<SaveData>;
   const updatedAtMs = data.updated_at
     ? new Date(data.updated_at).getTime()
     : parsed.updatedAt ?? Date.now();
 
   const merged: SaveData = {
-    ...base,
-    ...parsed,
-    monsters: { ...base.monsters, ...(parsed.monsters ?? {}) },
-    clearedStages: parsed.clearedStages ?? {},
-    masteredKana: parsed.masteredKana ?? {},
-    starredVocab: parsed.starredVocab ?? {},
-    srs: parsed.srs ?? {},
-    unlockedIslands:
-      Array.isArray(parsed.unlockedIslands) && parsed.unlockedIslands.length > 0
-        ? parsed.unlockedIslands
-        : ['kana'],
+    ...hydrateSave(parsed),
     updatedAt: Math.max(parsed.updatedAt ?? 0, updatedAtMs),
   };
 
   return { row: { save: merged, updatedAtMs } };
 }
 
-function computeHighestLevel(save: SaveData): string {
-  const islands = save.unlockedIslands ?? [];
+function computeJaLevel(islands: string[]): string {
   if (islands.includes('n1')) return 'N1';
   if (islands.includes('n2')) return 'N2';
   if (islands.includes('n3')) return 'N3';
   if (islands.includes('n4')) return 'N4';
   if (islands.includes('n5')) return 'N5';
   return '五十音';
+}
+
+function computeKoLevel(islands: string[]): string {
+  if (islands.includes('n1')) return 'T6';
+  if (islands.includes('n2')) return 'T4';
+  if (islands.includes('n3')) return 'T3';
+  if (islands.includes('n4')) return 'T2';
+  if (islands.includes('n5')) return 'T1';
+  return '한글';
+}
+
+function computeHighestLevel(save: SaveData): string {
+  const ja = computeJaLevel(save.unlockedIslands ?? []);
+  const koHas =
+    save.ko &&
+    (Object.keys(save.ko.clearedStages ?? {}).length > 0 ||
+      (save.ko.unlockedIslands?.length ?? 1) > 1 ||
+      (save.ko.totalWrites ?? 0) > 0);
+  if (!koHas) return ja;
+  const ko = computeKoLevel(save.ko?.unlockedIslands ?? []);
+  return `日${ja} · 韓${ko}`;
 }
 
 export async function pushCloudSave(
@@ -174,9 +183,12 @@ export async function pushCloudSave(
   if (!sb) return { ok: false, error: '尚未設定雲端連線。' };
 
   const nowIso = new Date(save.updatedAt || Date.now()).toISOString();
-  const clearedValues = Object.values(save.clearedStages ?? {});
-  const clearedStages = clearedValues.length;
-  const totalStars = clearedValues.reduce((sum, r) => sum + (r.stars || 0), 0);
+  const jaCleared = Object.values(save.clearedStages ?? {});
+  const koCleared = Object.values(save.ko?.clearedStages ?? {});
+  const clearedStages = jaCleared.length + koCleared.length;
+  const totalStars =
+    jaCleared.reduce((sum, r) => sum + (r.stars || 0), 0) +
+    koCleared.reduce((sum, r) => sum + (r.stars || 0), 0);
 
   const richPayload = {
     user_id: userId,
@@ -185,8 +197,8 @@ export async function pushCloudSave(
     highest_level: computeHighestLevel(save),
     cleared_stages: clearedStages,
     total_stars: totalStars,
-    total_writes: save.totalWrites || 0,
-    total_reads: save.totalReads || 0,
+    total_writes: (save.totalWrites || 0) + (save.ko?.totalWrites || 0),
+    total_reads: (save.totalReads || 0) + (save.ko?.totalReads || 0),
     streak_days: save.streakDays || 1,
     save_json: save,
     updated_at: nowIso,

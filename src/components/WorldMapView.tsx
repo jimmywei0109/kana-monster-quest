@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BellRing, ChevronRight, Lock, Sparkles, Star, Unlock } from 'lucide-react';
 import { ISLANDS } from '../data/curriculum';
+import { KO_ISLANDS } from '../data/koCurriculum';
+import { KO_MONSTER_MAP } from '../data/koMonsters';
 import { MONSTER_MAP } from '../data/monsters';
-import type { IslandDef, IslandId, SaveData, StageDef } from '../types/game';
+import type { IslandDef, IslandId, LearningLang, SaveData, StageDef } from '../types/game';
 
 interface WorldMapViewProps {
+  lang: LearningLang;
   save: SaveData;
   dueSrsCount: number;
   onStartStage: (stage: StageDef) => void;
@@ -13,15 +16,23 @@ interface WorldMapViewProps {
 }
 
 export const WorldMapView: React.FC<WorldMapViewProps> = ({
+  lang,
   save,
   dueSrsCount,
   onStartStage,
   onOpenPlacement,
   onStartSrsQuest,
 }) => {
+  const islands = lang === 'ko' ? KO_ISLANDS : ISLANDS;
+  const monsterMap = lang === 'ko' ? KO_MONSTER_MAP : MONSTER_MAP;
+
   const [expandedIsland, setExpandedIsland] = useState<IslandId>(
     save.unlockedIslands[save.unlockedIslands.length - 1] ?? 'kana'
   );
+
+  useEffect(() => {
+    setExpandedIsland(save.unlockedIslands[save.unlockedIslands.length - 1] ?? 'kana');
+  }, [lang]);
 
   function getIslandProgress(island: IslandDef) {
     let earned = 0;
@@ -48,7 +59,8 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
           <div className="srs-banner-body">
             <div className="srs-banner-title">小怪獸的每日複習委託！</div>
             <div className="srs-banner-sub">
-              有 <strong>{dueSrsCount}</strong> 個曾寫錯或待複習的日文題目，完成可領點心！
+              有 <strong>{dueSrsCount}</strong> 個曾寫錯或待複習的
+              {lang === 'ko' ? '韓文' : '日文'}題目，完成可領點心！
             </div>
           </div>
           <ChevronRight size={20} />
@@ -56,15 +68,17 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
       )}
 
       <div className="section-header">
-        <h2>冒險世界地圖</h2>
-        <span className="section-pill">從 0 開始 → N1</span>
+        <h2>{lang === 'ko' ? '韓語冒險世界地圖' : '日語冒險世界地圖'}</h2>
+        <span className="section-pill">
+          {lang === 'ko' ? '한글 → TOPIK 6' : '從 0 開始 → N1'}
+        </span>
       </div>
 
       <div className="island-list">
-        {ISLANDS.map((island) => {
+        {islands.map((island) => {
           const isUnlocked = save.unlockedIslands.includes(island.id);
           const isExpanded = expandedIsland === island.id;
-          const partner = MONSTER_MAP[island.partnerMonsterId];
+          const partner = monsterMap[island.partnerMonsterId];
           const { earned, total, clearedCount, stageCount } = getIslandProgress(island);
 
           return (
@@ -124,7 +138,7 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
                     <div className="stage-list">
                       {island.stages.map((stage) => {
                         const clear = save.clearedStages[stage.id];
-                        const enemy = MONSTER_MAP[stage.enemyMonsterId];
+                        const enemy = monsterMap[stage.enemyMonsterId];
                         return (
                           <button
                             key={stage.id}
@@ -160,7 +174,7 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
                     <div className="locked-island-box">
                       <p>
                         通關前一座島嶼即可自然解鎖 <strong>{island.name}</strong>；
-                        如果你已經有對應日文程度，也可以直接參加分級跳級測驗！
+                        如果你已經有對應{lang === 'ko' ? '韓文' : '日文'}程度，也可以直接參加分級跳級測驗！
                       </p>
                       {island.id !== 'kana' && (
                         <button
@@ -184,7 +198,11 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
 
       <div className="map-footer-tip">
         <Sparkles size={15} />
-        <span>小提示：想把 46 個平假名＋46 個片假名全部練熟，可以隨時點下方「五十音道場」！</span>
+        <span>
+          {lang === 'ko'
+            ? '小提示：想把 40 個韓文子音與母音全部練熟，隨時點下方「韓文字母」道場！'
+            : '小提示：想把 46 個平假名＋46 個片假名全部練熟，可以隨時點下方「五十音」！'}
+        </span>
       </div>
     </div>
   );

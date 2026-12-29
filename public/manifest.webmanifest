@@ -1,7 +1,7 @@
 {
-  "name": "假名小怪獸：日語冒險物語",
-  "short_name": "假名小怪獸",
-  "description": "從 0 開始學日文五十音到 N1 的可愛小怪獸讀寫互動 RPG（含離線真人感日文發音）",
+  "name": "小怪獸語文冒險：日語 × 韓語雙語 RPG",
+  "short_name": "小怪獸冒險",
+  "description": "從 0 開始學日文（五十音→N1）與韓文（한글→TOPIK 6）的可愛小怪獸讀寫互動 RPG（含離線雙語真人發音）",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

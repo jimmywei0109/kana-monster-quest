@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Volume2 } from 'lucide-react';
-import { speakJapanese } from '../services/ttsService';
-import type { SpeechSpeed } from '../types/game';
+import { speakText } from '../services/ttsService';
+import type { LearningLang, SpeechSpeed } from '../types/game';
 
 interface SpeakButtonProps {
   text: string;
   speed: SpeechSpeed;
+  lang?: LearningLang;
   label?: string;
   size?: 'sm' | 'md';
   variant?: 'pill' | 'icon';
@@ -16,18 +17,20 @@ interface SpeakButtonProps {
 export const SpeakButton: React.FC<SpeakButtonProps> = ({
   text,
   speed,
+  lang = 'ja',
   label,
   size = 'sm',
   variant = 'pill',
   onHint,
-  title = '播放日文發音',
+  title,
 }) => {
   const [playing, setPlaying] = useState(false);
+  const resolvedTitle = title ?? (lang === 'ko' ? '播放韓文發音' : '播放日文發音');
 
   async function handleSpeak(e: React.MouseEvent) {
     e.stopPropagation();
     setPlaying(true);
-    const res = await speakJapanese(text, speed);
+    const res = await speakText(text, speed, lang);
     setTimeout(() => setPlaying(false), 450);
     if (!res.ok && res.hintZh && onHint) {
       onHint(res.hintZh);
@@ -39,8 +42,8 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
       type="button"
       className={`speak-btn speak-${variant} speak-${size} ${playing ? 'playing' : ''}`}
       onClick={handleSpeak}
-      title={title}
-      aria-label={label ? `${label}發音` : title}
+      title={resolvedTitle}
+      aria-label={label ? `${label}發音` : resolvedTitle}
     >
       <Volume2 size={size === 'md' ? 16 : 14} />
       {label && <span>{label}</span>}

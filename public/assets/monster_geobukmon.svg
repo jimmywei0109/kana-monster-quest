@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <radialGradient id="shell" cx="45%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#A7F3D0"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </radialGradient>
+  </defs>
+  <!-- Jade shell with golden cloud swirls -->
+  <path d="M46 146 C46 84 82 54 120 54 C158 54 194 84 194 146 C194 176 164 188 120 188 C76 188 46 176 46 146 Z" fill="url(#shell)" stroke="#2F6A57" stroke-width="4.5"/>
+  <path d="M84 96 C92 84 110 84 112 96 M128 96 C136 84 154 84 156 96 M102 74 C112 64 128 64 138 74" fill="none" stroke="#FEF08A" stroke-width="4" stroke-linecap="round"/>
+  <!-- Soft cream belly rim -->
+  <ellipse cx="120" cy="174" rx="64" ry="22" fill="#FEF9C3" stroke="#2F6A57" stroke-width="4"/>
+  <!-- Cute turtle head -->
+  <circle cx="120" cy="136" r="42" fill="#D1FAE5" stroke="#2F6A57" stroke-width="4"/>
+  <!-- Little golden reading glasses -->
+  <circle cx="102" cy="134" r="14" fill="rgba(255,255,255,0.55)" stroke="#D97706" stroke-width="3.2"/>
+  <circle cx="138" cy="134" r="14" fill="rgba(255,255,255,0.55)" stroke="#D97706" stroke-width="3.2"/>
+  <line x1="116" y1="134" x2="124" y2="134" stroke="#D97706" stroke-width="3.2"/>
+  <!-- Eyes -->
+  <circle cx="102" cy="134" r="6" fill="#2D3A34"/>
+  <circle cx="100" cy="131" r="2.2" fill="#FFF"/>
+  <circle cx="138" cy="134" r="6" fill="#2D3A34"/>
+  <circle cx="136" cy="131" r="2.2" fill="#FFF"/>
+  <ellipse cx="86" cy="148" rx="9" ry="5" fill="#FDA4AF" opacity="0.6"/>
+  <ellipse cx="154" cy="148" rx="9" ry="5" fill="#FDA4AF" opacity="0.6"/>
+  <path d="M112 152 Q120 160 128 152" fill="none" stroke="#2F6A57" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Cute legs -->
+  <ellipse cx="76" cy="196" rx="16" ry="12" fill="#A7F3D0" stroke="#2F6A57" stroke-width="3.5"/>
+  <ellipse cx="164" cy="196" rx="16" ry="12" fill="#A7F3D0" stroke="#2F6A57" stroke-width="3.5"/>
+</svg>

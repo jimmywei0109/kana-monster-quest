@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, Play, RotateCcw, Sparkles, Undo2 } from 'lucide-react';
-import { STROKE_DATA } from '../data/strokeData';
+import { getStrokePaths } from '../utils/strokeLookup';
 import { gradeHandwriting, type GradeResult, type Point } from '../utils/strokeGrader';
 
 interface HandwritingPadProps {
@@ -29,7 +29,7 @@ export const HandwritingPad: React.FC<HandwritingPadProps> = ({
   const [animatingIdx, setAnimatingIdx] = useState<number | null>(null);
   const animTimerRef = useRef<number | null>(null);
 
-  const refPaths = STROKE_DATA[char] ?? [];
+  const refPaths = getStrokePaths(char);
   const effectiveShowGuide = forceShowGuide || showGuide;
 
   // Reset pad when target character changes

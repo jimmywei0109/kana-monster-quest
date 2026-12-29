@@ -1,8 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, BookOpen, Cloud, Compass, HeartHandshake, PenTool } from 'lucide-react';
+import {
+  BookMarked,
+  BookOpen,
+  Cloud,
+  Compass,
+  Globe,
+  HeartHandshake,
+  PenTool,
+} from 'lucide-react';
 import { BattleView } from './components/BattleView';
 import type { SyncState } from './components/CloudAccountCard';
+import { HangulDojoView } from './components/HangulDojoView';
 import { KanaDojoView } from './components/KanaDojoView';
+import { LanguageSelectScreen } from './components/LanguageSelectScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { MonsterParkView } from './components/MonsterParkView';
 import { PlacementQuizModal } from './components/PlacementQuizModal';
@@ -11,32 +21,45 @@ import { SyncConflictModal } from './components/SyncConflictModal';
 import { VocabBankView } from './components/VocabBankView';
 import { WorldMapView } from './components/WorldMapView';
 import { ISLANDS, ISLAND_MAP, findChallengeById } from './data/curriculum';
+import { KO_ISLANDS, KO_ISLAND_MAP, findKoChallengeById } from './data/koCurriculum';
+import { KO_MONSTER_MAP } from './data/koMonsters';
 import { MONSTER_MAP, getEvolutionInfo } from './data/monsters';
 import {
   getCloudUser,
   isCloudConfigured,
   pullCloudSave,
   pushCloudSave,
+  signOutCloud,
   subscribeAuthState,
   type CloudUser,
 } from './services/cloudSync';
 import {
   addMonsterXp,
+  applyLangSaveUpdate,
   createInitialSave,
   getDueSrsRecords,
   hasMeaningfulProgress,
   importSaveCode,
   loadSave,
   persistSave,
+  projectLangSave,
   recordSrsAttempt,
   unlockIslandAndPartner,
 } from './services/storage';
-import type { Challenge, IslandId, SaveData, StageDef } from './types/game';
+import { loadKoCoreAudioPack } from './services/ttsService';
+import type {
+  Challenge,
+  IslandId,
+  LearningLang,
+  SaveData,
+  StageDef,
+} from './types/game';
 
 type NavTab = 'map' | 'dojo' | 'vocab' | 'park' | 'review';
 
 export const App: React.FC = () => {
   const [save, setSaveRaw] = useState<SaveData>(() => loadSave());
+  const [selectedLang, setSelectedLang] = useState<LearningLang | null>(null);
   const [tab, setTab] = useState<NavTab>('map');
   const [activeStage, setActiveStage] = useState<{
     stage: StageDef;
@@ -47,16 +70,9 @@ export const App: React.FC = () => {
   );
   const [toast, setToast] = useState<string | null>(null);
 
-  // Cloud sync state
+  // Cloud sync state (Guest mode removed: login required when Supabase is configured)
   const [cloudUser, setCloudUser] = useState<CloudUser | null>(null);
   const [authChecking, setAuthChecking] = useState<boolean>(isCloudConfigured);
-  const [guestMode, setGuestMode] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem('kmq_guest_mode') === '1';
-    } catch {
-      return false;
-    }
-  });
   const [syncState, setSyncState] = useState<SyncState>('idle');
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
   const [conflictCloudSave, setConflictCloudSave] = useState<SaveData | null>(null);
@@ -66,18 +82,32 @@ export const App: React.FC = () => {
   const skipNextAutoPushRef = useRef(false);
   const pushTimerRef = useRef<number | null>(null);
 
-  // Wrapper that stamps updatedAt whenever user mutates game state
-  const updateSave = useCallback((updater: (prev: SaveData) => SaveData) => {
-    setSaveRaw((prev) => {
-      const next = updater(prev);
-      if (next === prev) return prev;
-      return { ...next, updatedAt: Date.now() };
-    });
-  }, []);
+  const activeLang: LearningLang = selectedLang ?? 'ja';
+  const langSave = useMemo(() => projectLangSave(save, activeLang), [save, activeLang]);
+  const langSaveRef = useRef(langSave);
+  langSaveRef.current = langSave;
+
+  // Wrapper that stamps updatedAt whenever user mutates game state for the active language
+  const updateLangSave = useCallback(
+    (updater: (prev: SaveData) => SaveData) => {
+      setSaveRaw((prev) => {
+        const next = applyLangSaveUpdate(prev, activeLang, updater);
+        if (next === prev) return prev;
+        return { ...next, updatedAt: Date.now() };
+      });
+    },
+    [activeLang]
+  );
 
   useEffect(() => {
     persistSave(save);
   }, [save]);
+
+  useEffect(() => {
+    if (selectedLang === 'ko') {
+      loadKoCoreAudioPack().catch(() => {});
+    }
+  }, [selectedLang]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -105,7 +135,6 @@ export const App: React.FC = () => {
       const localHasData = hasMeaningfulProgress(local);
 
       if (!row) {
-        // First time syncing this account: upload local save (with nickname)
         const stamped: SaveData = {
           ...local,
           playerName: user.nickname || local.playerName,
@@ -124,19 +153,16 @@ export const App: React.FC = () => {
         return;
       }
 
-      // Cloud save exists
       const cloud = row.save;
       if (!localHasData) {
-        // Fresh device: load cloud save seamlessly
         skipNextAutoPushRef.current = true;
         setSaveRaw(cloud);
         setSyncState('synced');
         setLastSyncedAt(Date.now());
-        showToast(`已載入 ${user.nickname} 的雲端存檔進度！`);
+        showToast(`已載入 ${user.nickname} 的雙語雲端存檔進度！`);
         return;
       }
 
-      // If timestamps are within 2 seconds or identical progress, treat as already synced
       const timeDiff = Math.abs((local.updatedAt || 0) - (cloud.updatedAt || 0));
       if (timeDiff <= 2500) {
         setSyncState('synced');
@@ -145,7 +171,6 @@ export const App: React.FC = () => {
         return;
       }
 
-      // Both have meaningful progress and differ -> ask player cleanly!
       setConflictCloudSave(cloud);
       setSyncState('idle');
     },
@@ -176,6 +201,8 @@ export const App: React.FC = () => {
       if (!u) {
         setSyncState('idle');
         setConflictCloudSave(null);
+        setSelectedLang(null);
+        setActiveStage(null);
       }
     });
     return () => {
@@ -235,10 +262,15 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('online', onOnline);
   }, [cloudUser, conflictCloudSave]);
 
-  const dueSrs = useMemo(() => getDueSrsRecords(save), [save]);
+  const islands = activeLang === 'ko' ? KO_ISLANDS : ISLANDS;
+  const islandMap = activeLang === 'ko' ? KO_ISLAND_MAP : ISLAND_MAP;
+  const monsterMap = activeLang === 'ko' ? KO_MONSTER_MAP : MONSTER_MAP;
+  const fallbackMonster = activeLang === 'ko' ? KO_MONSTER_MAP.tteokmon : MONSTER_MAP.mochikana;
+
+  const dueSrs = useMemo(() => getDueSrsRecords(langSave), [langSave]);
   const starredCount = useMemo(
-    () => Object.keys(save.starredVocab ?? {}).length,
-    [save.starredVocab]
+    () => Object.keys(langSave.starredVocab ?? {}).length,
+    [langSave.starredVocab]
   );
 
   function handleToggleStarVocab(item: {
@@ -249,8 +281,8 @@ export const App: React.FC = () => {
   }) {
     const key = item.word.trim();
     if (!key) return;
-    const already = Boolean(saveRef.current.starredVocab?.[key]);
-    updateSave((prev) => {
+    const already = Boolean(langSaveRef.current.starredVocab?.[key]);
+    updateLangSave((prev) => {
       const nextMap = { ...(prev.starredVocab ?? {}) };
       if (nextMap[key]) {
         delete nextMap[key];
@@ -269,7 +301,7 @@ export const App: React.FC = () => {
   }
 
   function handleUpdateStarNote(word: string, note: string) {
-    updateSave((prev) => {
+    updateLangSave((prev) => {
       const cur = prev.starredVocab?.[word];
       if (!cur) return prev;
       return {
@@ -282,8 +314,9 @@ export const App: React.FC = () => {
     });
     showToast('備忘筆記已儲存！');
   }
-  const activePartner = MONSTER_MAP[save.activeMonsterId] ?? MONSTER_MAP.mochikana;
-  const activePartnerState = save.monsters[activePartner.id] ?? {
+
+  const activePartner = monsterMap[langSave.activeMonsterId] ?? fallbackMonster;
+  const activePartnerState = langSave.monsters[activePartner.id] ?? {
     unlocked: true,
     level: 1,
     xp: 0,
@@ -292,15 +325,15 @@ export const App: React.FC = () => {
   const activeEvo = getEvolutionInfo(activePartner, activePartnerState.level);
 
   function handleToggleFurigana() {
-    updateSave((prev) => ({ ...prev, showFurigana: !prev.showFurigana }));
+    updateLangSave((prev) => ({ ...prev, showFurigana: !prev.showFurigana }));
   }
 
   function handleToggleAutoSpeak() {
-    updateSave((prev) => ({ ...prev, autoSpeak: !prev.autoSpeak }));
+    updateLangSave((prev) => ({ ...prev, autoSpeak: !prev.autoSpeak }));
   }
 
   function handleToggleSpeechSpeed() {
-    updateSave((prev) => ({
+    updateLangSave((prev) => ({
       ...prev,
       speechSpeed: prev.speechSpeed === 'normal' ? 'slow' : 'normal',
     }));
@@ -308,7 +341,9 @@ export const App: React.FC = () => {
 
   function handleAttemptChallenge(challenge: Challenge, isCorrect: boolean) {
     if (!activeStage) return;
-    updateSave((prev) => recordSrsAttempt(prev, activeStage.stage.id, challenge, isCorrect));
+    updateLangSave((prev) =>
+      recordSrsAttempt(prev, activeStage.stage.id, challenge, isCorrect)
+    );
   }
 
   function handleCompleteStage(result: {
@@ -320,7 +355,7 @@ export const App: React.FC = () => {
     if (!activeStage) return;
     const { stage, isSrs } = activeStage;
 
-    updateSave((prev) => {
+    updateLangSave((prev) => {
       let next: SaveData = {
         ...prev,
         snacks: prev.snacks + result.snacksEarned,
@@ -341,9 +376,9 @@ export const App: React.FC = () => {
           },
         };
 
-        const islandIdx = ISLANDS.findIndex((i) => i.id === stage.islandId);
-        const island = ISLANDS[islandIdx];
-        const nextIsland = ISLANDS[islandIdx + 1];
+        const islandIdx = islands.findIndex((i) => i.id === stage.islandId);
+        const island = islands[islandIdx];
+        const nextIsland = islands[islandIdx + 1];
         if (island && nextIsland) {
           const lastStage = island.stages[island.stages.length - 1];
           const clearedFinal = Boolean(next.clearedStages[lastStage.id]);
@@ -354,7 +389,7 @@ export const App: React.FC = () => {
               nextIsland.partnerMonsterId
             );
             showToast(
-              `🎉 新島嶼「${nextIsland.name}」與夥伴「${MONSTER_MAP[nextIsland.partnerMonsterId].name}」已解鎖！`
+              `🎉 新島嶼「${nextIsland.name}」與夥伴「${monsterMap[nextIsland.partnerMonsterId].name}」已解鎖！`
             );
           }
         }
@@ -364,14 +399,15 @@ export const App: React.FC = () => {
   }
 
   function handleStartSrsQuest() {
-    const due = getDueSrsRecords(save);
+    const due = getDueSrsRecords(langSave);
     if (due.length === 0) {
       showToast('目前沒有待複習的錯題喔！');
       return;
     }
+    const finder = activeLang === 'ko' ? findKoChallengeById : findChallengeById;
     const challenges: Challenge[] = [];
     for (const rec of due.slice(0, 5)) {
-      const found = findChallengeById(rec.id);
+      const found = finder(rec.id);
       if (found) challenges.push(found.challenge);
     }
     if (challenges.length === 0) {
@@ -379,7 +415,7 @@ export const App: React.FC = () => {
       return;
     }
     const srsStage: StageDef = {
-      id: 'srs-daily-quest',
+      id: `${activeLang}-srs-daily-quest`,
       islandId: challenges[0].islandId,
       order: 0,
       title: '小怪獸的每日複習委託',
@@ -394,25 +430,25 @@ export const App: React.FC = () => {
   }
 
   function handlePlacementPass(targetIslandId: Exclude<IslandId, 'kana'>) {
-    const island = ISLAND_MAP[targetIslandId];
-    updateSave((prev) =>
+    const island = islandMap[targetIslandId];
+    updateLangSave((prev) =>
       unlockIslandAndPartner(prev, targetIslandId, island.partnerMonsterId)
     );
     setPlacementTarget(null);
     showToast(
-      `🏆 跳級成功！解鎖 ${island.name} 並收服夥伴「${MONSTER_MAP[island.partnerMonsterId].name}」！`
+      `🏆 跳級成功！解鎖 ${island.name} 並收服夥伴「${monsterMap[island.partnerMonsterId].name}」！`
     );
   }
 
   function handleFeedMonster(monsterId: string) {
-    updateSave((prev) => {
+    updateLangSave((prev) => {
       if (prev.snacks <= 0) return prev;
       const beforeLv = prev.monsters[monsterId]?.level ?? 1;
       let next: SaveData = { ...prev, snacks: prev.snacks - 1 };
       next = addMonsterXp(next, monsterId, 35, 8);
       const afterLv = next.monsters[monsterId]?.level ?? 1;
       if (afterLv > beforeLv) {
-        const m = MONSTER_MAP[monsterId];
+        const m = monsterMap[monsterId];
         showToast(`✨ ${m.name} 升到 Lv.${afterLv} 了！`);
       }
       return next;
@@ -453,7 +489,17 @@ export const App: React.FC = () => {
     }
   }
 
-  const showLoginScreen = isCloudConfigured && !authChecking && !cloudUser && !guestMode;
+  async function handleSignOut() {
+    await signOutCloud();
+    setCloudUser(null);
+    setSyncState('idle');
+    setSelectedLang(null);
+    setActiveStage(null);
+    showToast('已登出帳號，歡迎隨時再登入！');
+  }
+
+  const showLoginScreen = isCloudConfigured && !authChecking && !cloudUser;
+  const showLanguageHub = !authChecking && !showLoginScreen && selectedLang === null;
 
   return (
     <div className="app-viewport">
@@ -465,34 +511,42 @@ export const App: React.FC = () => {
               alt="載入中"
               className="splash-mascot bounce-gentle"
             />
-            <div className="splash-title">假名小怪獸：日語冒險</div>
-            <div className="splash-sub">正在讀取冒險存檔…</div>
+            <div className="splash-title">小怪獸語文冒險</div>
+            <div className="splash-sub">正在讀取雙語冒險存檔…</div>
           </div>
         ) : showLoginScreen ? (
           <LoginScreen
             onAuthSuccess={(u) => {
               setCloudUser(u);
-              setGuestMode(false);
-              try {
-                sessionStorage.removeItem('kmq_guest_mode');
-              } catch {
-                // ignore
-              }
+              setSelectedLang(null);
               reconcileWithCloud(u, true);
             }}
-            onContinueAsGuest={() => {
-              setGuestMode(true);
-              try {
-                sessionStorage.setItem('kmq_guest_mode', '1');
-              } catch {
-                // ignore
-              }
+          />
+        ) : showLanguageHub ? (
+          <LanguageSelectScreen
+            save={save}
+            cloudUser={cloudUser}
+            syncStatus={
+              syncState === 'syncing'
+                ? 'syncing'
+                : syncState === 'error' || syncState === 'offline'
+                ? 'error'
+                : syncState === 'synced'
+                ? 'synced'
+                : 'idle'
+            }
+            onSelectLang={(lang) => {
+              setSelectedLang(lang);
+              setTab('map');
+              setActiveStage(null);
             }}
+            onSignOut={cloudUser ? handleSignOut : undefined}
           />
         ) : activeStage ? (
           <BattleView
+            lang={activeLang}
             stage={activeStage.stage}
-            save={save}
+            save={langSave}
             isSrsQuest={activeStage.isSrs}
             onToggleFurigana={handleToggleFurigana}
             onToggleSpeechSpeed={handleToggleSpeechSpeed}
@@ -514,37 +568,36 @@ export const App: React.FC = () => {
                 />
                 <div>
                   <h1 className="app-title">
-                    假名小怪獸：日語冒險 <span className="ver-chip">v1.7.2</span>
+                    {activeLang === 'ko' ? '韓語小怪獸冒險' : '日語小怪獸冒險'}{' '}
+                    <span className="ver-chip">v2.0</span>
                   </h1>
                   <div className="header-sub">
                     {activeEvo.current.badge} {activePartner.name} Lv.
-                    {activePartnerState.level} ・ 連續 {save.streakDays} 天
+                    {activePartnerState.level} ・ 連續 {langSave.streakDays} 天
                   </div>
                 </div>
               </div>
               <div className="header-pills">
+                <button
+                  type="button"
+                  className={`header-lang-pill ${activeLang}`}
+                  onClick={() => setSelectedLang(null)}
+                  title="返回語言選擇大廳切換日語／韓語"
+                >
+                  <Globe size={12} />
+                  {activeLang === 'ko' ? '🇰🇷 韓' : '🇯🇵 日'}
+                </button>
                 {isCloudConfigured && (
                   <button
                     type="button"
-                    className={`header-cloud-pill ${cloudUser ? syncState : 'guest'}`}
-                    onClick={() => {
-                      if (!cloudUser) {
-                        setGuestMode(false);
-                        try {
-                          sessionStorage.removeItem('kmq_guest_mode');
-                        } catch {
-                          // ignore
-                        }
-                      } else {
-                        setTab('review');
-                      }
-                    }}
-                    title={cloudUser ? '雲端同步狀態' : '前往登入頁面'}
+                    className={`header-cloud-pill ${syncState}`}
+                    onClick={() => setTab('review')}
+                    title="雲端同步狀態"
                   >
                     <Cloud size={13} />
                   </button>
                 )}
-                <span className="snack-pill">🍡 {save.snacks}</span>
+                <span className="snack-pill">🍡 {langSave.snacks}</span>
               </div>
             </header>
 
@@ -552,35 +605,55 @@ export const App: React.FC = () => {
             <main className="app-main">
               {tab === 'map' && (
                 <WorldMapView
-                  save={save}
+                  lang={activeLang}
+                  save={langSave}
                   dueSrsCount={dueSrs.length}
                   onStartStage={(stage) => setActiveStage({ stage, isSrs: false })}
                   onOpenPlacement={(id) => setPlacementTarget(id)}
                   onStartSrsQuest={handleStartSrsQuest}
                 />
               )}
-              {tab === 'dojo' && (
-                <KanaDojoView
-                  autoSpeak={save.autoSpeak}
-                  speechSpeed={save.speechSpeed}
-                  masteredKana={save.masteredKana}
-                  starredVocab={save.starredVocab}
-                  onToggleSpeed={handleToggleSpeechSpeed}
-                  onToggleStar={handleToggleStarVocab}
-                  onAudioHint={showToast}
-                  onPracticeWriteSuccess={(char) =>
-                    updateSave((prev) => ({
-                      ...prev,
-                      totalWrites: prev.totalWrites + 1,
-                      masteredKana: { ...prev.masteredKana, [char]: true },
-                    }))
-                  }
-                />
-              )}
+              {tab === 'dojo' &&
+                (activeLang === 'ko' ? (
+                  <HangulDojoView
+                    autoSpeak={langSave.autoSpeak}
+                    speechSpeed={langSave.speechSpeed}
+                    masteredKana={langSave.masteredKana}
+                    starredVocab={langSave.starredVocab}
+                    onToggleSpeed={handleToggleSpeechSpeed}
+                    onToggleStar={handleToggleStarVocab}
+                    onAudioHint={showToast}
+                    onPracticeWriteSuccess={(char) =>
+                      updateLangSave((prev) => ({
+                        ...prev,
+                        totalWrites: prev.totalWrites + 1,
+                        masteredKana: { ...prev.masteredKana, [char]: true },
+                      }))
+                    }
+                  />
+                ) : (
+                  <KanaDojoView
+                    autoSpeak={langSave.autoSpeak}
+                    speechSpeed={langSave.speechSpeed}
+                    masteredKana={langSave.masteredKana}
+                    starredVocab={langSave.starredVocab}
+                    onToggleSpeed={handleToggleSpeechSpeed}
+                    onToggleStar={handleToggleStarVocab}
+                    onAudioHint={showToast}
+                    onPracticeWriteSuccess={(char) =>
+                      updateLangSave((prev) => ({
+                        ...prev,
+                        totalWrites: prev.totalWrites + 1,
+                        masteredKana: { ...prev.masteredKana, [char]: true },
+                      }))
+                    }
+                  />
+                ))}
               {tab === 'vocab' && (
                 <VocabBankView
-                  starredVocab={save.starredVocab}
-                  speechSpeed={save.speechSpeed}
+                  lang={activeLang}
+                  starredVocab={langSave.starredVocab}
+                  speechSpeed={langSave.speechSpeed}
                   onToggleSpeed={handleToggleSpeechSpeed}
                   onToggleStar={handleToggleStarVocab}
                   onUpdateStarNote={handleUpdateStarNote}
@@ -589,17 +662,20 @@ export const App: React.FC = () => {
               )}
               {tab === 'park' && (
                 <MonsterParkView
-                  save={save}
+                  lang={activeLang}
+                  save={langSave}
                   onSelectActive={(id) => {
-                    updateSave((prev) => ({ ...prev, activeMonsterId: id }));
-                    showToast(`已切換出戰夥伴為「${MONSTER_MAP[id].name}」！`);
+                    updateLangSave((prev) => ({ ...prev, activeMonsterId: id }));
+                    showToast(`已切換出戰夥伴為「${monsterMap[id].name}」！`);
                   }}
                   onFeedMonster={handleFeedMonster}
                 />
               )}
               {tab === 'review' && (
                 <ReviewAndSettingsView
-                  save={save}
+                  lang={activeLang}
+                  save={langSave}
+                  rootSave={save}
                   cloudUser={cloudUser}
                   syncState={syncState}
                   lastSyncedAt={lastSyncedAt}
@@ -610,12 +686,7 @@ export const App: React.FC = () => {
                   onCloudSignedOut={() => {
                     setCloudUser(null);
                     setSyncState('idle');
-                    setGuestMode(false);
-                    try {
-                      sessionStorage.removeItem('kmq_guest_mode');
-                    } catch {
-                      // ignore
-                    }
+                    setSelectedLang(null);
                     showToast('已登出帳號，歡迎隨時再登入！');
                   }}
                   onManualSync={() => {
@@ -627,7 +698,9 @@ export const App: React.FC = () => {
                   onToggleSpeechSpeed={handleToggleSpeechSpeed}
                   onAudioHint={showToast}
                   onImportSave={handleImportSave}
-                  onResetSave={() => setSaveRaw({ ...createInitialSave(), updatedAt: Date.now() })}
+                  onResetSave={() =>
+                    setSaveRaw({ ...createInitialSave(), updatedAt: Date.now() })
+                  }
                 />
               )}
             </main>
@@ -648,7 +721,7 @@ export const App: React.FC = () => {
                 onClick={() => setTab('dojo')}
               >
                 <PenTool size={19} />
-                <span>五十音</span>
+                <span>{activeLang === 'ko' ? '韓文字母' : '五十音'}</span>
               </button>
               <button
                 type="button"
@@ -688,8 +761,9 @@ export const App: React.FC = () => {
 
         {placementTarget && (
           <PlacementQuizModal
+            lang={activeLang}
             targetIslandId={placementTarget}
-            speechSpeed={save.speechSpeed}
+            speechSpeed={langSave.speechSpeed}
             onAudioHint={showToast}
             onPass={handlePlacementPass}
             onClose={() => setPlacementTarget(null)}

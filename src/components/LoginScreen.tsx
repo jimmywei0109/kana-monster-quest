@@ -8,13 +8,9 @@ import {
 
 interface LoginScreenProps {
   onAuthSuccess: (user: CloudUser) => void;
-  onContinueAsGuest: () => void;
 }
 
-export const LoginScreen: React.FC<LoginScreenProps> = ({
-  onAuthSuccess,
-  onContinueAsGuest,
-}) => {
+export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthSuccess }) => {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [nickname, setNickname] = useState('');
   const [email, setEmail] = useState('');
@@ -67,26 +63,26 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         <div className="login-hero-fade" />
         <div className="login-title-block">
           <div className="login-kicker">
-            <Sparkles size={13} /> 五十音 → N1 全 105 關日語 RPG
+            <Sparkles size={13} /> 🇯🇵 日語 105 關 × 🇰🇷 韓語 105 關雙語 RPG
           </div>
-          <h1 className="login-logo">假名小怪獸</h1>
+          <h1 className="login-logo">小怪獸語文冒險</h1>
           <p className="login-subtitle">手寫筆順・真人發音・雲端跨裝置同步</p>
         </div>
 
         <div className="login-mascots">
           <img
-            src="./assets/monster_kitsunego.png"
-            alt="語葉小狐"
+            src="./assets/monster_mochikana.png"
+            alt="麻糬假名獸"
             className="login-mascot side-left"
           />
           <img
-            src="./assets/monster_mochikana.png"
-            alt="麻糬假名獸"
+            src="./assets/monster_tteokmon.svg"
+            alt="彩虹年糕獸"
             className="login-mascot center"
           />
           <img
-            src="./assets/monster_ryuki.png"
-            alt="極意小龍"
+            src="./assets/monster_horangmon.svg"
+            alt="萌虎小武士"
             className="login-mascot side-right"
           />
         </div>
@@ -125,7 +121,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <input
                   type="text"
                   className="cloud-input"
-                  placeholder="例：小明、さくら"
+                  placeholder="例：小明、さくら、민수"
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
                   maxLength={24}
@@ -165,21 +161,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               {busy
                 ? '連線中…'
                 : mode === 'login'
-                ? '登入並同步進度'
-                : '建立帳號開始冒險'}
+                ? '登入並選擇學習語言'
+                : '建立帳號開始雙語冒險'}
             </button>
           </form>
 
           {msg && <div className={`cloud-msg ${msg.type}`}>{msg.text}</div>}
         </div>
 
-        <button
-          type="button"
-          className="login-guest-btn"
-          onClick={onContinueAsGuest}
-        >
-          先以訪客離線試玩（稍後可隨時登入） →
-        </button>
+        <p className="login-account-hint">
+          登入後可自由切換 🇯🇵 日語（五十音→N1）與 🇰🇷 韓語（한글→TOPIK 6），進度自動雲端保存。
+        </p>
       </div>
     </div>
   );

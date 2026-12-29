@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <radialGradient id="body" cx="42%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="65%" stop-color="#FFE6EB"/>
+      <stop offset="100%" stop-color="#FBCFE8"/>
+    </radialGradient>
+    <linearGradient id="ribbon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F472B6"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+  </defs>
+  <!-- Brush held in left paw -->
+  <g transform="translate(36,92) rotate(-18)">
+    <rect x="6" y="24" width="10" height="72" rx="5" fill="#D9A066" stroke="#6B4C3B" stroke-width="3.5"/>
+    <rect x="5" y="18" width="12" height="10" rx="2" fill="#8D7B74" stroke="#6B4C3B" stroke-width="3"/>
+    <path d="M11 -6 C19 4 19 16 11 20 C3 16 3 4 11 -6 Z" fill="#4A3832" stroke="#6B4C3B" stroke-width="3"/>
+  </g>
+  <!-- Songpyeon mochi body -->
+  <path d="M120 56 C172 56 196 102 192 148 C189 184 162 204 120 204 C78 204 51 184 48 148 C44 102 68 56 120 56 Z" fill="url(#body)" stroke="#7A5649" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Cute hanbok ribbon bow on head -->
+  <g transform="translate(120,56)">
+    <path d="M-4 0 C-24 -22 -42 -6 -34 10 C-26 22 -8 10 -4 2 Z" fill="url(#ribbon)" stroke="#7A5649" stroke-width="3.5"/>
+    <path d="M4 0 C24 -22 42 -6 34 10 C26 22 8 10 4 2 Z" fill="url(#ribbon)" stroke="#7A5649" stroke-width="3.5"/>
+    <path d="M-4 4 L-16 24 L-4 20 Z" fill="#F9A8D4" stroke="#7A5649" stroke-width="3"/>
+    <path d="M4 4 L16 24 L4 20 Z" fill="#F9A8D4" stroke="#7A5649" stroke-width="3"/>
+    <circle cx="0" cy="2" r="8" fill="#FDE68A" stroke="#7A5649" stroke-width="3.5"/>
+  </g>
+  <!-- Rosy cheeks -->
+  <ellipse cx="82" cy="144" rx="14" ry="8" fill="#FDA4AF" opacity="0.55"/>
+  <ellipse cx="158" cy="144" rx="14" ry="8" fill="#FDA4AF" opacity="0.55"/>
+  <!-- Sparkly eyes -->
+  <circle cx="94" cy="126" r="10" fill="#4A3228"/>
+  <circle cx="90" cy="122" r="3.5" fill="#FFFFFF"/>
+  <circle cx="97" cy="129" r="1.8" fill="#FFFFFF"/>
+  <circle cx="146" cy="126" r="10" fill="#4A3228"/>
+  <circle cx="142" cy="122" r="3.5" fill="#FFFFFF"/>
+  <circle cx="149" cy="129" r="1.8" fill="#FFFFFF"/>
+  <!-- Happy smile -->
+  <path d="M111 138 Q120 150 129 138" fill="#FCA5A5" stroke="#5A3C31" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Stubby paws -->
+  <ellipse cx="64" cy="154" rx="13" ry="10" fill="#FFF0F3" stroke="#7A5649" stroke-width="3.5"/>
+  <ellipse cx="174" cy="156" rx="13" ry="10" fill="#FFF0F3" stroke="#7A5649" stroke-width="3.5"/>
+  <ellipse cx="94" cy="202" rx="14" ry="10" fill="#FFE4E9" stroke="#7A5649" stroke-width="3.5"/>
+  <ellipse cx="146" cy="202" rx="14" ry="10" fill="#FFE4E9" stroke="#7A5649" stroke-width="3.5"/>
+</svg>

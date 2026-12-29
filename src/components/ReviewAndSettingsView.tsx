@@ -12,12 +12,14 @@ import {
 import { getSpeakingEngine } from '../services/speakingBridge';
 import { exportSaveCode, getDueSrsRecords } from '../services/storage';
 import type { CloudUser } from '../services/cloudSync';
-import type { SaveData } from '../types/game';
+import type { LearningLang, SaveData } from '../types/game';
 import { CloudAccountCard, type SyncState } from './CloudAccountCard';
 import { SpeakButton } from './SpeakButton';
 
 interface ReviewAndSettingsViewProps {
+  lang: LearningLang;
   save: SaveData;
+  rootSave: SaveData;
   cloudUser: CloudUser | null;
   syncState: SyncState;
   lastSyncedAt: number | null;
@@ -34,7 +36,9 @@ interface ReviewAndSettingsViewProps {
 }
 
 export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
+  lang,
   save,
+  rootSave,
   cloudUser,
   syncState,
   lastSyncedAt,
@@ -54,12 +58,13 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
   const [importText, setImportText] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const speakingEngine = getSpeakingEngine();
+  const isKo = lang === 'ko';
 
   function handleCopyBackup() {
-    const code = exportSaveCode(save);
+    const code = exportSaveCode(rootSave);
     navigator.clipboard?.writeText(code).catch(() => {});
     setImportText(code);
-    setStatusMsg('已產生離線存檔碼（並複製到剪貼簿），可保存起來換手機還原！');
+    setStatusMsg('已產生雙語離線存檔碼（含日語＋韓語進度並複製到剪貼簿）！');
   }
 
   function handleImport() {
@@ -71,7 +76,7 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
   return (
     <div className="page-scroll">
       <div className="section-header">
-        <h2>複習委託與存檔</h2>
+        <h2>{isKo ? '韓語複習委託與存檔' : '日語複習委託與存檔'}</h2>
         <span className="section-pill">離線可用</span>
       </div>
 
@@ -89,7 +94,7 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
       <div className="stats-cards">
         <div className="stat-box">
           <span className="stat-val">{save.totalWrites}</span>
-          <span className="stat-lbl">成功手寫次數</span>
+          <span className="stat-lbl">{isKo ? '韓文手寫次數' : '日文手寫次數'}</span>
         </div>
         <div className="stat-box">
           <span className="stat-val">{save.totalReads}</span>
@@ -110,7 +115,8 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
         {dueList.length > 0 ? (
           <>
             <p className="panel-desc">
-              小怪獸整理了 <strong>{dueList.length}</strong> 個待複習／曾寫錯的題目，趁記憶還新鮮快來完成委託領取點心吧！
+              小怪獸整理了 <strong>{dueList.length}</strong> 個待複習／曾寫錯的
+              {isKo ? '韓文' : '日文'}題目，趁記憶還新鮮快來完成委託領取點心吧！
             </p>
             <div className="srs-chip-list">
               {dueList.slice(0, 8).map((item) => (
@@ -160,8 +166,16 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
         </div>
         <div className="setting-row">
           <div>
-            <strong>預設顯示漢字平假名注音（振り仮名）</strong>
-            <p className="setting-sub">N3～N1 進階挑戰時可關閉注音鍛鍊純閱讀力</p>
+            <strong>
+              {isKo
+                ? '預設顯示韓文羅馬拼音注音'
+                : '預設顯示漢字平假名注音（振り仮名）'}
+            </strong>
+            <p className="setting-sub">
+              {isKo
+                ? 'TOPIK 3～6 進階挑戰時可關閉羅馬音鍛鍊純韓文閱讀'
+                : 'N3～N1 進階挑戰時可關閉注音鍛鍊純閱讀力'}
+            </p>
           </div>
           <button
             type="button"
@@ -177,7 +191,9 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
         <div className="setting-row">
           <div>
             <strong>切換新字時自動朗讀發音</strong>
-            <p className="setting-sub">在手寫道場或戰鬥切換題目時自動唸一次日文</p>
+            <p className="setting-sub">
+              在手寫道場或戰鬥切換題目時自動唸一次{isKo ? '韓文' : '日文'}
+            </p>
           </div>
           <button
             type="button"
@@ -192,7 +208,7 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
 
         <div className="setting-row">
           <div>
-            <strong>日文發音語速</strong>
+            <strong>{isKo ? '韓文發音語速' : '日文發音語速'}</strong>
             <p className="setting-sub">初學可切為「慢速 0.7x」聽清楚每個音節</p>
           </div>
           <button
@@ -206,14 +222,25 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
 
         <div className="setting-test-audio">
           <SpeakButton
-            text="こんにちは！いっしょににほんごをべんきょうしましょう。"
+            text={
+              isKo
+                ? '안녕하세요! 함께 한국어를 공부해요.'
+                : 'こんにちは！いっしょににほんごをべんきょうしましょう。'
+            }
             speed={save.speechSpeed}
-            label="測試日文發音（こんにちは）"
+            lang={lang}
+            label={
+              isKo
+                ? '測試韓文發音（안녕하세요）'
+                : '測試日文發音（こんにちは）'
+            }
             size="md"
             onHint={onAudioHint}
           />
           <span className="setting-sub">
-            若手機無聲，請確認 Android 系統已下載「Google 日文文字轉語音」包。
+            {isKo
+              ? '已內建韓語真人離線神經語音包，離線也能聽見自然發音！'
+              : '已內建日語真人離線神經語音包，離線也能聽見自然發音！'}
           </span>
         </div>
       </div>
@@ -225,9 +252,9 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
           <h3>口說練習模組（預留擴充空間）</h3>
         </div>
         <p className="panel-desc">
-          日文發音朗讀（TTS）已全面啟用！系統同時預留了
+          日語與韓語離線真人發音（TTS）皆已全面啟用！系統同時預留了
           <code>SpeakingChallenge</code> 與 <code>SpeakingEngine</code>（目前狀態：
-          <strong>{speakingEngine.isAvailable ? '已啟用' : '待升級 v2'}</strong>
+          <strong>{speakingEngine.isAvailable ? '已啟用' : '待升級'}</strong>
           ），未來可直接擴充 Android 麥克風語音辨識與口說評分！
         </p>
       </div>
@@ -236,10 +263,10 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
       <div className="panel-card">
         <div className="panel-card-head">
           <Download size={18} color="#3B82F6" />
-          <h3>離線存檔碼備份與還原</h3>
+          <h3>雙語離線存檔碼備份與還原</h3>
         </div>
         <p className="panel-desc">
-          所有進度皆安全儲存在本機裝置中。換手機或重裝 App 前，可匯出存檔碼備份。
+          此備份碼會同時保存你的日語與韓語全部進度。換手機或重裝 App 前可隨時匯出備份。
         </p>
         <div className="backup-actions">
           <button type="button" className="btn-secondary" onClick={handleCopyBackup}>
@@ -262,7 +289,7 @@ export const ReviewAndSettingsView: React.FC<ReviewAndSettingsViewProps> = ({
           type="button"
           className="btn-danger-ghost"
           onClick={() => {
-            if (window.confirm('確定要清除所有學習進度並重新開始嗎？')) {
+            if (window.confirm('確定要清除所有雙語學習進度並重新開始嗎？')) {
               onResetSave();
               setStatusMsg('已重設為全新冒險存檔。');
             }

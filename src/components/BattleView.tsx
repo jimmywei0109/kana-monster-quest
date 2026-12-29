@@ -8,11 +8,13 @@ import {
   Sparkles,
   Wand2,
 } from 'lucide-react';
+import { KO_MONSTER_MAP } from '../data/koMonsters';
 import { MONSTER_MAP, getEvolutionInfo } from '../data/monsters';
-import { getSpeakTextForWrite, speakJapanese } from '../services/ttsService';
+import { getSpeakTextForWrite, speakText } from '../services/ttsService';
 import type {
   Challenge,
   IslandId,
+  LearningLang,
   ReadChallenge,
   SaveData,
   StageDef,
@@ -25,6 +27,7 @@ import { SpeakButton } from './SpeakButton';
 import { StarButton } from './StarButton';
 
 interface BattleViewProps {
+  lang: LearningLang;
   stage: StageDef;
   save: SaveData;
   isSrsQuest?: boolean;
@@ -48,6 +51,7 @@ interface BattleViewProps {
 }
 
 export const BattleView: React.FC<BattleViewProps> = ({
+  lang,
   stage,
   save,
   isSrsQuest = false,
@@ -59,7 +63,12 @@ export const BattleView: React.FC<BattleViewProps> = ({
   onCompleteStage,
   onExit,
 }) => {
-  const partnerDef = MONSTER_MAP[save.activeMonsterId] ?? MONSTER_MAP.mochikana;
+  const monsterMap = lang === 'ko' ? KO_MONSTER_MAP : MONSTER_MAP;
+  const fallbackMonster = lang === 'ko' ? KO_MONSTER_MAP.tteokmon : MONSTER_MAP.mochikana;
+  const arenaBg =
+    lang === 'ko' ? "url('./assets/bg_korean_meadow.svg')" : "url('./assets/bg_meadow.jpg')";
+
+  const partnerDef = monsterMap[save.activeMonsterId] ?? fallbackMonster;
   const partnerState = save.monsters[partnerDef.id] ?? {
     unlocked: true,
     level: 1,
@@ -67,7 +76,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
     affection: 10,
   };
   const evo = getEvolutionInfo(partnerDef, partnerState.level);
-  const enemyDef = MONSTER_MAP[stage.enemyMonsterId] ?? MONSTER_MAP.mochikana;
+  const enemyDef = monsterMap[stage.enemyMonsterId] ?? fallbackMonster;
 
   const [showIntro, setShowIntro] = useState(Boolean(stage.introDialogue));
   const [qIndex, setQIndex] = useState(0);
@@ -114,19 +123,19 @@ export const BattleView: React.FC<BattleViewProps> = ({
     };
   }, []);
 
-  // Auto-pronounce new write target or reading sentence when enabled
+  // Auto-pronounce new write target when enabled
   useEffect(() => {
     if (!save.autoSpeak || showIntro || finishedState || !current) return;
     if (current.mode === 'write') {
-      const speakText = getSpeakTextForWrite(current.char, current.reading);
-      speakJapanese(speakText, save.speechSpeed).catch(() => {});
+      const spoken = getSpeakTextForWrite(current.char, current.reading, lang);
+      speakText(spoken, save.speechSpeed, lang).catch(() => {});
     }
-  }, [qIndex, showIntro, finishedState, save.autoSpeak, save.speechSpeed, current]);
+  }, [qIndex, showIntro, finishedState, save.autoSpeak, save.speechSpeed, current, lang]);
 
   function triggerDamage() {
     if (shieldActive) {
       setShieldActive(false);
-      return true; // blocked by shield
+      return true;
     }
     setPlayerShake(true);
     setTimeout(() => setPlayerShake(false), 450);
@@ -149,7 +158,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
       setPlayerHp((hp) => Math.min(maxPlayerHp, hp + 1));
     } else if (type === 'shield') {
       setShieldActive(true);
-      if (partnerDef.id === 'tsurushi') {
+      if (partnerDef.id === 'tsurushi' || partnerDef.id === 'geobukmon') {
         setPlayerHp((hp) => Math.min(maxPlayerHp, hp + 1));
       }
     } else if (type === 'stroke_hint' || type === 'peek_gloss') {
@@ -222,7 +231,10 @@ export const BattleView: React.FC<BattleViewProps> = ({
       setFeedback({
         passed: false,
         title: blocked ? '答錯了，但護盾擋住了傷害！' : '差一點！再仔細看看句子吧',
-        message: '試著點擊日文詞彙查詞意，再選一次答案！',
+        message:
+          lang === 'ko'
+            ? '試著點擊韓文詞彙查讀音與詞意，再選一次答案！'
+            : '試著點擊日文詞彙查詞意，再選一次答案！',
       });
     }
   }
@@ -352,7 +364,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
             type="button"
             className={`speed-pill ${save.speechSpeed === 'slow' ? 'slow' : ''}`}
             onClick={onToggleSpeechSpeed}
-            title="切換日文發音語速"
+            title={lang === 'ko' ? '切換韓文發音語速' : '切換日文發音語速'}
           >
             <Gauge size={12} />
             {save.speechSpeed === 'slow' ? '慢' : '常'}
@@ -361,23 +373,19 @@ export const BattleView: React.FC<BattleViewProps> = ({
             type="button"
             className={`furigana-toggle ${save.showFurigana ? 'on' : ''}`}
             onClick={onToggleFurigana}
-            title="切換漢字平假名注音"
+            title={lang === 'ko' ? '切換韓文羅馬拼音注音' : '切換漢字平假名注音'}
           >
-            注音 {save.showFurigana ? '開' : '關'}
+            {lang === 'ko' ? '羅馬音' : '注音'} {save.showFurigana ? '開' : '關'}
           </button>
         </div>
       </div>
 
-      {/* Upper Arena (Storybook Meadow + Monsters) */}
-      <div
-        className="battle-arena"
-        style={{ backgroundImage: "url('./assets/bg_meadow.jpg')" }}
-      >
+      {/* Upper Arena */}
+      <div className="battle-arena" style={{ backgroundImage: arenaBg }}>
         <div className="arena-overlay" />
 
         {hitBanner && <div className="arena-hit-popup">{hitBanner}</div>}
 
-        {/* Player Companion */}
         <div className={`arena-side player ${playerShake ? 'hit-shake' : ''}`}>
           <div className="hp-hearts">
             {Array.from({ length: maxPlayerHp }).map((_, i) => (
@@ -400,7 +408,6 @@ export const BattleView: React.FC<BattleViewProps> = ({
           </div>
         </div>
 
-        {/* Enemy / Stage Monster */}
         <div className={`arena-side enemy ${enemyShake ? 'hit-shake' : ''}`}>
           <div className="enemy-hp-bar">
             <div className="enemy-hp-fill" style={{ width: `${enemyHpRatio}%` }} />
@@ -413,7 +420,6 @@ export const BattleView: React.FC<BattleViewProps> = ({
           <div className="arena-nameplate enemy-plate">{stage.enemyName}</div>
         </div>
 
-        {/* Helper Skill Floating Button */}
         <button
           type="button"
           className="helper-skill-btn"
@@ -432,12 +438,13 @@ export const BattleView: React.FC<BattleViewProps> = ({
         {showIntro && stage.introDialogue ? (
           <div className="intro-dialogue-card">
             <div className="dialogue-speaker">
-              {MONSTER_MAP[stage.introDialogue.speakerMonsterId]?.name ?? '小怪獸'} 說：
+              {monsterMap[stage.introDialogue.speakerMonsterId]?.name ?? '小怪獸'} 說：
             </div>
             <GlossSentence
               tokens={stage.introDialogue.tokens}
               showFurigana={save.showFurigana}
               speechSpeed={save.speechSpeed}
+              lang={lang}
               islandId={stage.islandId}
               starredVocab={save.starredVocab}
               onToggleStar={onToggleStar}
@@ -461,8 +468,9 @@ export const BattleView: React.FC<BattleViewProps> = ({
                 <span className="write-reading">{writeChallenge.reading}</span>
                 <span className="write-meaning">{writeChallenge.meaning}</span>
                 <SpeakButton
-                  text={getSpeakTextForWrite(writeChallenge.char, writeChallenge.reading)}
+                  text={getSpeakTextForWrite(writeChallenge.char, writeChallenge.reading, lang)}
                   speed={save.speechSpeed}
+                  lang={lang}
                   label="聽發音"
                   onHint={onAudioHint}
                 />
@@ -478,6 +486,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
                     <SpeakButton
                       text={writeChallenge.example.word}
                       speed={save.speechSpeed}
+                      lang={lang}
                       label="例詞"
                       onHint={onAudioHint}
                     />
@@ -511,14 +520,21 @@ export const BattleView: React.FC<BattleViewProps> = ({
             <div className="read-prompt-box">
               <div className="read-mode-row">
                 <span className="mode-pill read-pill">
-                  {readChallenge.mode === 'dialogue' ? '怪獸對話判讀' : '日文閱讀挑戰'}
+                  {readChallenge.mode === 'dialogue'
+                    ? '怪獸對話判讀'
+                    : lang === 'ko'
+                    ? '韓文閱讀挑戰'
+                    : '日文閱讀挑戰'}
                 </span>
-                <span className="tap-lookup-hint">點日文詞可查意思</span>
+                <span className="tap-lookup-hint">
+                  {lang === 'ko' ? '點韓文詞可查意思' : '點日文詞可查意思'}
+                </span>
               </div>
               <GlossSentence
                 tokens={readChallenge.promptTokens}
                 showFurigana={save.showFurigana}
                 speechSpeed={save.speechSpeed}
+                lang={lang}
                 islandId={readChallenge.islandId}
                 starredVocab={save.starredVocab}
                 onToggleStar={onToggleStar}
@@ -559,7 +575,6 @@ export const BattleView: React.FC<BattleViewProps> = ({
           </div>
         ) : null}
 
-        {/* Inline Feedback Toast Banner */}
         {feedback && (
           <div className={`feedback-banner ${feedback.passed ? 'ok' : 'warn'}`}>
             <div className="feedback-text">

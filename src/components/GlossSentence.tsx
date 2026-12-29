@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
-import type { GlossToken, IslandId, SpeechSpeed, StarredVocabItem } from '../types/game';
+import type {
+  GlossToken,
+  IslandId,
+  LearningLang,
+  SpeechSpeed,
+  StarredVocabItem,
+} from '../types/game';
 import { SpeakButton } from './SpeakButton';
 import { StarButton } from './StarButton';
 
@@ -7,6 +13,7 @@ interface GlossSentenceProps {
   tokens: GlossToken[];
   showFurigana: boolean;
   speechSpeed: SpeechSpeed;
+  lang?: LearningLang;
   islandId?: IslandId;
   starredVocab?: Record<string, StarredVocabItem>;
   onToggleStar?: (item: {
@@ -24,6 +31,7 @@ export const GlossSentence: React.FC<GlossSentenceProps> = ({
   tokens,
   showFurigana,
   speechSpeed,
+  lang = 'ja',
   islandId = 'n5',
   starredVocab,
   onToggleStar,
@@ -32,12 +40,20 @@ export const GlossSentence: React.FC<GlossSentenceProps> = ({
   onAudioHint,
 }) => {
   const [selected, setSelected] = useState<GlossToken | null>(null);
-  const fullJapaneseText = tokens.map((t) => t.text).join('');
+  const fullSentenceText =
+    lang === 'ko'
+      ? tokens
+          .map((t) => t.text)
+          .join(' ')
+          .replace(/\s+([.!?,])/g, '$1')
+      : tokens.map((t) => t.text).join('');
+
+  const cleanKey = (raw: string) => raw.replace(/[、。！？.!?,「」\s]+$/g, '').trim();
 
   return (
     <div className="gloss-wrap">
       <div className="gloss-sentence-row">
-        <div className={`gloss-sentence gloss-${size}`}>
+        <div className={`gloss-sentence gloss-${size} ${lang === 'ko' ? 'gloss-ko' : ''}`}>
           {tokens.map((tok, idx) => {
             const isInteractive = Boolean(tok.meaning || tok.reading);
             const isSelected = selected === tok;
@@ -73,13 +89,14 @@ export const GlossSentence: React.FC<GlossSentenceProps> = ({
           })}
         </div>
 
-        {showSpeakSentence && fullJapaneseText && (
+        {showSpeakSentence && fullSentenceText && (
           <SpeakButton
-            text={fullJapaneseText}
+            text={fullSentenceText}
             speed={speechSpeed}
+            lang={lang}
             variant="icon"
             size="md"
-            title="朗讀整句日文"
+            title={lang === 'ko' ? '朗讀整句韓文' : '朗讀整句日文'}
             onHint={onAudioHint}
           />
         )}
@@ -95,18 +112,17 @@ export const GlossSentence: React.FC<GlossSentenceProps> = ({
             <SpeakButton
               text={selected.text}
               speed={speechSpeed}
+              lang={lang}
               label="聽發音"
               onHint={onAudioHint}
             />
             {onToggleStar && selected.meaning && (
               <StarButton
-                starred={Boolean(
-                  starredVocab?.[selected.text.replace(/[、。！？「」\s]+$/g, '').trim()]
-                )}
+                starred={Boolean(starredVocab?.[cleanKey(selected.text)])}
                 label="收藏"
                 onToggle={() =>
                   onToggleStar({
-                    word: selected.text.replace(/[、。！？「」\s]+$/g, '').trim(),
+                    word: cleanKey(selected.text),
                     reading: selected.reading ?? '',
                     meaning: selected.meaning ?? '',
                     level: islandId,

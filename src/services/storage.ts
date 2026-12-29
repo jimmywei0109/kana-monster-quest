@@ -1,5 +1,13 @@
+import { KO_MONSTERS } from '../data/koMonsters';
 import { MONSTERS } from '../data/monsters';
-import type { Challenge, IslandId, SaveData, SrsRecord } from '../types/game';
+import type {
+  Challenge,
+  IslandId,
+  LangProgressSlice,
+  LearningLang,
+  SaveData,
+  SrsRecord,
+} from '../types/game';
 
 const STORAGE_KEY = 'kana_monster_quest_save_v1';
 
@@ -18,6 +26,50 @@ function todayStr(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+export function createInitialKoSlice(): LangProgressSlice {
+  const monsters: LangProgressSlice['monsters'] = {};
+  for (const m of KO_MONSTERS) {
+    monsters[m.id] = {
+      unlocked: m.id === 'tteokmon',
+      level: 1,
+      xp: 0,
+      affection: m.id === 'tteokmon' ? 20 : 0,
+    };
+  }
+  return {
+    unlockedIslands: ['kana'],
+    clearedStages: {},
+    activeMonsterId: 'tteokmon',
+    monsters,
+    snacks: 5,
+    showFurigana: true,
+    masteredKana: {},
+    starredVocab: {},
+    srs: {},
+    totalWrites: 0,
+    totalReads: 0,
+  };
+}
+
+export function hydrateKoSlice(raw?: Partial<LangProgressSlice>): LangProgressSlice {
+  const base = createInitialKoSlice();
+  if (!raw) return base;
+  return {
+    ...base,
+    ...raw,
+    monsters: { ...base.monsters, ...(raw.monsters ?? {}) },
+    clearedStages: raw.clearedStages ?? {},
+    masteredKana: raw.masteredKana ?? {},
+    starredVocab: raw.starredVocab ?? {},
+    srs: raw.srs ?? {},
+    unlockedIslands:
+      Array.isArray(raw.unlockedIslands) && raw.unlockedIslands.length > 0
+        ? raw.unlockedIslands
+        : ['kana'],
+    activeMonsterId: raw.activeMonsterId || 'tteokmon',
+  };
+}
+
 export function createInitialSave(): SaveData {
   const monsters: SaveData['monsters'] = {};
   for (const m of MONSTERS) {
@@ -29,7 +81,7 @@ export function createInitialSave(): SaveData {
     };
   }
   return {
-    version: 1,
+    version: 2,
     playerName: '冒險者',
     unlockedIslands: ['kana'],
     clearedStages: {},
@@ -47,6 +99,26 @@ export function createInitialSave(): SaveData {
     streakDays: 1,
     lastPlayedDate: todayStr(),
     updatedAt: 0,
+    ko: createInitialKoSlice(),
+  };
+}
+
+export function hydrateSave(parsed: Partial<SaveData>): SaveData {
+  const base = createInitialSave();
+  return {
+    ...base,
+    ...parsed,
+    version: 2,
+    monsters: { ...base.monsters, ...(parsed.monsters ?? {}) },
+    clearedStages: parsed.clearedStages ?? {},
+    masteredKana: parsed.masteredKana ?? {},
+    starredVocab: parsed.starredVocab ?? {},
+    srs: parsed.srs ?? {},
+    unlockedIslands:
+      Array.isArray(parsed.unlockedIslands) && parsed.unlockedIslands.length > 0
+        ? parsed.unlockedIslands
+        : ['kana'],
+    ko: hydrateKoSlice(parsed.ko),
   };
 }
 
@@ -55,20 +127,7 @@ export function loadSave(): SaveData {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createInitialSave();
     const parsed = JSON.parse(raw) as Partial<SaveData>;
-    const base = createInitialSave();
-    const merged: SaveData = {
-      ...base,
-      ...parsed,
-      monsters: { ...base.monsters, ...(parsed.monsters ?? {}) },
-      clearedStages: parsed.clearedStages ?? {},
-      masteredKana: parsed.masteredKana ?? {},
-      starredVocab: parsed.starredVocab ?? {},
-      srs: parsed.srs ?? {},
-      unlockedIslands:
-        Array.isArray(parsed.unlockedIslands) && parsed.unlockedIslands.length > 0
-          ? parsed.unlockedIslands
-          : ['kana'],
-    };
+    const merged = hydrateSave(parsed);
     const today = todayStr();
     if (merged.lastPlayedDate !== today) {
       merged.streakDays = (merged.streakDays || 0) + 1;
@@ -88,22 +147,99 @@ export function persistSave(save: SaveData): void {
   }
 }
 
+/**
+ * Projects a unified SaveData view for the currently active learning language
+ * so all game views can read root progress fields uniformly.
+ */
+export function projectLangSave(save: SaveData, lang: LearningLang): SaveData {
+  if (lang === 'ja') return save;
+  const ko = hydrateKoSlice(save.ko);
+  return {
+    ...save,
+    unlockedIslands: ko.unlockedIslands,
+    clearedStages: ko.clearedStages,
+    activeMonsterId: ko.activeMonsterId,
+    monsters: ko.monsters,
+    snacks: ko.snacks,
+    showFurigana: ko.showFurigana,
+    masteredKana: ko.masteredKana,
+    starredVocab: ko.starredVocab,
+    srs: ko.srs,
+    totalWrites: ko.totalWrites,
+    totalReads: ko.totalReads,
+  };
+}
+
+/**
+ * Applies a state update produced against a projected language view back onto the root bilingual SaveData.
+ */
+export function applyLangSaveUpdate(
+  save: SaveData,
+  lang: LearningLang,
+  updater: (langSave: SaveData) => SaveData
+): SaveData {
+  const projected = projectLangSave(save, lang);
+  const nextProjected = updater(projected);
+  if (lang === 'ja') {
+    return {
+      ...nextProjected,
+      ko: save.ko ?? createInitialKoSlice(),
+    };
+  }
+  const nextKo: LangProgressSlice = {
+    unlockedIslands: nextProjected.unlockedIslands,
+    clearedStages: nextProjected.clearedStages,
+    activeMonsterId: nextProjected.activeMonsterId,
+    monsters: nextProjected.monsters,
+    snacks: nextProjected.snacks,
+    showFurigana: nextProjected.showFurigana,
+    masteredKana: nextProjected.masteredKana,
+    starredVocab: nextProjected.starredVocab,
+    srs: nextProjected.srs,
+    totalWrites: nextProjected.totalWrites,
+    totalReads: nextProjected.totalReads,
+  };
+  return {
+    ...save,
+    playerName: nextProjected.playerName,
+    autoSpeak: nextProjected.autoSpeak,
+    speechSpeed: nextProjected.speechSpeed,
+    streakDays: nextProjected.streakDays,
+    lastPlayedDate: nextProjected.lastPlayedDate,
+    updatedAt: nextProjected.updatedAt,
+    ko: nextKo,
+  };
+}
+
 export function hasMeaningfulProgress(save: SaveData): boolean {
-  return (
+  const ko = save.ko;
+  const jaHas =
     Object.keys(save.clearedStages).length > 0 ||
     save.totalWrites > 0 ||
     save.totalReads > 0 ||
     Object.keys(save.masteredKana).length > 0 ||
-    save.unlockedIslands.length > 1
+    save.unlockedIslands.length > 1;
+  const koHas = Boolean(
+    ko &&
+      (Object.keys(ko.clearedStages).length > 0 ||
+        ko.totalWrites > 0 ||
+        ko.totalReads > 0 ||
+        Object.keys(ko.masteredKana).length > 0 ||
+        ko.unlockedIslands.length > 1)
   );
+  return jaHas || koHas;
 }
 
 export function summarizeSave(save: SaveData) {
+  const ko = save.ko;
   return {
-    clearedCount: Object.keys(save.clearedStages).length,
-    totalWrites: save.totalWrites,
-    totalReads: save.totalReads,
-    unlockedIslands: save.unlockedIslands.length,
+    clearedCount:
+      Object.keys(save.clearedStages).length +
+      (ko ? Object.keys(ko.clearedStages).length : 0),
+    totalWrites: save.totalWrites + (ko?.totalWrites ?? 0),
+    totalReads: save.totalReads + (ko?.totalReads ?? 0),
+    unlockedIslands:
+      save.unlockedIslands.length + (ko ? ko.unlockedIslands.length : 1),
     updatedAt: save.updatedAt || 0,
   };
 }
@@ -128,12 +264,7 @@ export function importSaveCode(code: string): SaveData | null {
     const json = new TextDecoder().decode(bytes);
     const parsed = JSON.parse(json) as Partial<SaveData>;
     if (!parsed || typeof parsed !== 'object' || !parsed.monsters) return null;
-    const base = createInitialSave();
-    return {
-      ...base,
-      ...parsed,
-      monsters: { ...base.monsters, ...parsed.monsters },
-    };
+    return hydrateSave(parsed);
   } catch {
     return null;
   }
@@ -163,8 +294,6 @@ export function recordSrsAttempt(
   let nextRecord: SrsRecord;
   if (isCorrect) {
     if (!prev) {
-      // Only track in SRS if previously missed OR keep light mastered history?
-      // Track mastered items too with a 3-day next review so review quests always stay meaningful!
       nextRecord = {
         id: challenge.id,
         islandId: challenge.islandId,
@@ -189,7 +318,6 @@ export function recordSrsAttempt(
       };
     }
   } else {
-    // Wrong answer: schedule for immediate review (due right away in Daily Monster Quest!)
     nextRecord = {
       id: challenge.id,
       islandId: challenge.islandId,
@@ -224,7 +352,11 @@ export function getDueSrsRecords(save: SaveData): SrsRecord[] {
     .sort((a, b) => b.wrongCount - a.wrongCount || a.nextReviewAt - b.nextReviewAt);
 }
 
-export function unlockIslandAndPartner(save: SaveData, islandId: IslandId, partnerMonsterId: string): SaveData {
+export function unlockIslandAndPartner(
+  save: SaveData,
+  islandId: IslandId,
+  partnerMonsterId: string
+): SaveData {
   const unlockedIslands = save.unlockedIslands.includes(islandId)
     ? save.unlockedIslands
     : [...save.unlockedIslands, islandId];
@@ -252,7 +384,12 @@ export function xpNeededForNextLevel(level: number): number {
   return 60 + level * 40;
 }
 
-export function addMonsterXp(save: SaveData, monsterId: string, xpGain: number, affectionGain = 5): SaveData {
+export function addMonsterXp(
+  save: SaveData,
+  monsterId: string,
+  xpGain: number,
+  affectionGain = 5
+): SaveData {
   const cur = save.monsters[monsterId];
   if (!cur) return save;
   let xp = cur.xp + xpGain;

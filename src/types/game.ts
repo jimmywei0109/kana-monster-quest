@@ -1,3 +1,5 @@
+export type LearningLang = 'ja' | 'ko';
+
 export type IslandId = 'kana' | 'n5' | 'n4' | 'n3' | 'n2' | 'n1';
 
 export type SpeechSpeed = 'normal' | 'slow';
@@ -145,6 +147,20 @@ export interface StarredVocabItem {
   starredAt: number;
 }
 
+export interface LangProgressSlice {
+  unlockedIslands: IslandId[];
+  clearedStages: Record<string, StageClearRecord>;
+  activeMonsterId: string;
+  monsters: Record<string, MonsterState>;
+  snacks: number;
+  showFurigana: boolean;
+  masteredKana: Record<string, boolean>;
+  starredVocab: Record<string, StarredVocabItem>;
+  srs: Record<string, SrsRecord>;
+  totalWrites: number;
+  totalReads: number;
+}
+
 export interface SaveData {
   version: number;
   playerName: string;
@@ -164,4 +180,6 @@ export interface SaveData {
   streakDays: number;
   lastPlayedDate: string;
   updatedAt: number;
+  /** Korean adventure progress (stored alongside Japanese in the same account) */
+  ko?: LangProgressSlice;
 }

@@ -1,11 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BookMarked, Gauge, Search, Star, StickyNote } from 'lucide-react';
+import { ALL_KO_VOCAB, KO_LEVEL_LABELS } from '../data/koVocabBank';
 import { ALL_VOCAB, LEVEL_LABELS } from '../data/vocabBank';
-import type { IslandId, SpeechSpeed, StarredVocabItem } from '../types/game';
+import type { IslandId, LearningLang, SpeechSpeed, StarredVocabItem } from '../types/game';
 import { SpeakButton } from './SpeakButton';
 import { StarButton } from './StarButton';
 
 interface VocabBankViewProps {
+  lang: LearningLang;
   starredVocab: Record<string, StarredVocabItem>;
   speechSpeed: SpeechSpeed;
   onToggleSpeed: () => void;
@@ -22,17 +24,8 @@ interface VocabBankViewProps {
 type SubTab = 'starred' | 'all';
 type LevelFilter = 'all' | IslandId;
 
-const LEVEL_FILTERS: { id: LevelFilter; label: string }[] = [
-  { id: 'all', label: '全部' },
-  { id: 'kana', label: '五十音' },
-  { id: 'n5', label: 'N5' },
-  { id: 'n4', label: 'N4' },
-  { id: 'n3', label: 'N3' },
-  { id: 'n2', label: 'N2' },
-  { id: 'n1', label: 'N1' },
-];
-
 export const VocabBankView: React.FC<VocabBankViewProps> = ({
+  lang,
   starredVocab,
   speechSpeed,
   onToggleSpeed,
@@ -40,12 +33,35 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
   onUpdateStarNote,
   onAudioHint,
 }) => {
+  const allVocab = lang === 'ko' ? ALL_KO_VOCAB : ALL_VOCAB;
+  const levelLabels = lang === 'ko' ? KO_LEVEL_LABELS : LEVEL_LABELS;
+
+  const levelFilters: { id: LevelFilter; label: string }[] = useMemo(
+    () => [
+      { id: 'all', label: '全部' },
+      { id: 'kana', label: levelLabels.kana },
+      { id: 'n5', label: levelLabels.n5 },
+      { id: 'n4', label: levelLabels.n4 },
+      { id: 'n3', label: levelLabels.n3 },
+      { id: 'n2', label: levelLabels.n2 },
+      { id: 'n1', label: levelLabels.n1 },
+    ],
+    [levelLabels]
+  );
+
   const [subTab, setSubTab] = useState<SubTab>('starred');
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('all');
   const [query, setQuery] = useState('');
   const [editingNoteWord, setEditingNoteWord] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const [visibleLimit, setVisibleLimit] = useState(60);
+
+  useEffect(() => {
+    setLevelFilter('all');
+    setQuery('');
+    setEditingNoteWord(null);
+    setVisibleLimit(60);
+  }, [lang]);
 
   const starredList = useMemo(
     () =>
@@ -55,7 +71,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
 
   const filteredAll = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ALL_VOCAB.filter((item) => {
+    return allVocab.filter((item) => {
       if (levelFilter !== 'all' && item.level !== levelFilter) return false;
       if (!q) return true;
       return (
@@ -64,7 +80,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
         item.meaning.toLowerCase().includes(q)
       );
     });
-  }, [levelFilter, query]);
+  }, [allVocab, levelFilter, query]);
 
   const filteredStarred = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -93,7 +109,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
   return (
     <div className="page-scroll">
       <div className="section-header">
-        <h2>單字庫與星星備忘錄</h2>
+        <h2>{lang === 'ko' ? '韓語單字庫與星星備忘錄' : '日語單字庫與星星備忘錄'}</h2>
         <button
           type="button"
           className={`speed-pill ${speechSpeed === 'slow' ? 'slow' : ''}`}
@@ -105,7 +121,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
         </button>
       </div>
 
-      {/* Main Sub-tabs: Starred Memo vs Full Bank */}
+      {/* Main Sub-tabs */}
       <div className="vocab-subtabs">
         <button
           type="button"
@@ -121,7 +137,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
           onClick={() => setSubTab('all')}
         >
           <BookMarked size={15} />
-          全站單字庫 ({ALL_VOCAB.length})
+          全站單字庫 ({allVocab.length})
         </button>
       </div>
 
@@ -131,7 +147,11 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
         <input
           type="text"
           className="vocab-search-input"
-          placeholder="搜尋日文、讀音、羅馬拼音或中文意思…"
+          placeholder={
+            lang === 'ko'
+              ? '搜尋韓文、羅馬拼音或中文意思…'
+              : '搜尋日文、讀音、羅馬拼音或中文意思…'
+          }
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -152,7 +172,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
 
       {/* Level Filter Pills */}
       <div className="vocab-filter-row">
-        {LEVEL_FILTERS.map((f) => (
+        {levelFilters.map((f) => (
           <button
             key={f.id}
             type="button"
@@ -174,20 +194,21 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
             <Star size={34} color="#F59E0B" />
             <h3>
               {starredList.length === 0
-                ? '你的星星備忘錄還是空的！'
+                ? `你的${lang === 'ko' ? '韓語' : '日語'}星星備忘錄還是空的！`
                 : '這個條件下找不到已收藏的單字'}
             </h3>
             <p>
-              在<strong>「五十音道場」</strong>、<strong>「冒險關卡例詞」</strong>、
-              <strong>「點擊查詞彈窗」</strong>或旁邊的<strong>「全站單字庫」</strong>中，只要按下
-              <strong> ☆ 星號</strong>，就會自動收進這裡方便隨時複習，還會同步到雲端喔！
+              在<strong>「{lang === 'ko' ? '韓文字母道場' : '五十音道場'}」</strong>、
+              <strong>「冒險關卡例詞」</strong>、<strong>「點擊查詞彈窗」</strong>或旁邊的
+              <strong>「全站單字庫」</strong>中，只要按下 <strong>☆ 星號</strong>
+              ，就會自動收進這裡方便隨時複習，還會同步到雲端喔！
             </p>
             <button
               type="button"
               className="btn-secondary"
               onClick={() => setSubTab('all')}
             >
-              先逛逛全站 {ALL_VOCAB.length} 個單字 →
+              先逛逛全站 {allVocab.length} 個單字 →
             </button>
           </div>
         ) : (
@@ -204,7 +225,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                           <span className="vocab-reading">（{item.reading}）</span>
                         )}
                         <span className={`vocab-level-tag lv-${item.level}`}>
-                          {LEVEL_LABELS[item.level]}
+                          {levelLabels[item.level]}
                         </span>
                       </div>
                       <div className="vocab-meaning">{item.meaning}</div>
@@ -214,6 +235,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                       <SpeakButton
                         text={item.word}
                         speed={speechSpeed}
+                        lang={lang}
                         variant="icon"
                         size="md"
                         onHint={onAudioHint}
@@ -226,7 +248,6 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Personal Memo Note Area */}
                   {isEditing ? (
                     <div className="vocab-note-editor">
                       <input
@@ -292,7 +313,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                         <span className="vocab-reading">（{item.reading}）</span>
                       )}
                       <span className={`vocab-level-tag lv-${item.level}`}>
-                        {LEVEL_LABELS[item.level]}
+                        {levelLabels[item.level]}
                       </span>
                     </div>
                     <div className="vocab-meaning">
@@ -305,6 +326,7 @@ export const VocabBankView: React.FC<VocabBankViewProps> = ({
                     <SpeakButton
                       text={item.word}
                       speed={speechSpeed}
+                      lang={lang}
                       variant="icon"
                       size="md"
                       onHint={onAudioHint}

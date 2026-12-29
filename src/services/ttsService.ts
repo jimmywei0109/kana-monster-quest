@@ -1,21 +1,35 @@
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
-import type { SpeechSpeed } from '../types/game';
+import { HANGUL_LIST } from '../data/hangulChart';
+import type { LearningLang, SpeechSpeed } from '../types/game';
 
 export interface SpeakResult {
   ok: boolean;
   hintZh?: string;
 }
 
-const MISSING_VOICE_HINT =
+const MISSING_JA_VOICE_HINT =
   '若未來新增的自訂詞彙聽不到聲音，請確認手機已下載 Google 日文離線語音包。';
+const MISSING_KO_VOICE_HINT =
+  '若未來新增的自訂詞彙聽不到聲音，請確認手機已下載 Google 韓文離線語音包。';
+
+const HANGUL_JAMO_SPOKEN: Record<string, string> = Object.fromEntries(
+  HANGUL_LIST.map((h) => [h.char, h.name])
+);
 
 let audioPackPromise: Promise<Record<string, string>> | null = null;
 let audioPackCache: Record<string, string> | null = null;
 let advPackPromise: Promise<Record<string, string>> | null = null;
 let advPackCache: Record<string, string> | null = null;
+
+let koCorePackPromise: Promise<Record<string, string>> | null = null;
+let koCorePackCache: Record<string, string> | null = null;
+let koAdvPackPromise: Promise<Record<string, string>> | null = null;
+let koAdvPackCache: Record<string, string> | null = null;
+
 let currentAudioEl: HTMLAudioElement | null = null;
 let cachedJaVoice: SpeechSynthesisVoice | null = null;
+let cachedKoVoice: SpeechSynthesisVoice | null = null;
 
 function loadAudioPack(): Promise<Record<string, string>> {
   if (audioPackCache) return Promise.resolve(audioPackCache);
@@ -51,28 +65,64 @@ function loadAdvAudioPack(): Promise<Record<string, string>> {
   return advPackPromise;
 }
 
-// Preload offline Japanese voice pack in the background on app boot
-if (typeof window !== 'undefined') {
-  loadAudioPack().catch(() => {});
+export function loadKoCoreAudioPack(): Promise<Record<string, string>> {
+  if (koCorePackCache) return Promise.resolve(koCorePackCache);
+  if (!koCorePackPromise) {
+    koCorePackPromise = fetch('./assets/ko_audio_core.json')
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((data: Record<string, string>) => {
+        koCorePackCache = data || {};
+        return koCorePackCache;
+      })
+      .catch(() => {
+        koCorePackCache = {};
+        return koCorePackCache;
+      });
+  }
+  return koCorePackPromise;
 }
 
-function pickWebJapaneseVoice(): SpeechSynthesisVoice | null {
+function loadKoAdvAudioPack(): Promise<Record<string, string>> {
+  if (koAdvPackCache) return Promise.resolve(koAdvPackCache);
+  if (!koAdvPackPromise) {
+    koAdvPackPromise = fetch('./assets/ko_audio_adv.json')
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((data: Record<string, string>) => {
+        koAdvPackCache = data || {};
+        return koAdvPackCache;
+      })
+      .catch(() => {
+        koAdvPackCache = {};
+        return koAdvPackCache;
+      });
+  }
+  return koAdvPackPromise;
+}
+
+function pickWebVoice(lang: LearningLang): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
   const voices = window.speechSynthesis.getVoices();
-  if (!voices || voices.length === 0) return cachedJaVoice;
-  const jaVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
-  if (jaVoices.length === 0) return null;
+  if (!voices || voices.length === 0) {
+    return lang === 'ko' ? cachedKoVoice : cachedJaVoice;
+  }
+  const prefix = lang === 'ko' ? 'ko' : 'ja';
+  const matched = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
+  if (matched.length === 0) return null;
   const preferred =
-    jaVoices.find((v) => /google|nanami|haruka|kyoko|o-ren/i.test(v.name)) ??
-    jaVoices[0];
-  cachedJaVoice = preferred;
+    lang === 'ko'
+      ? matched.find((v) => /google|sunhi|heami|yuna|seoyeon/i.test(v.name)) ?? matched[0]
+      : matched.find((v) => /google|nanami|haruka|kyoko|o-ren/i.test(v.name)) ?? matched[0];
+  if (lang === 'ko') cachedKoVoice = preferred;
+  else cachedJaVoice = preferred;
   return preferred;
 }
 
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  pickWebJapaneseVoice();
+  pickWebVoice('ja');
+  pickWebVoice('ko');
   window.speechSynthesis.addEventListener?.('voiceschanged', () => {
-    pickWebJapaneseVoice();
+    pickWebVoice('ja');
+    pickWebVoice('ko');
   });
 }
 
@@ -84,10 +134,6 @@ function resolveTtsRate(speed: SpeechSpeed): number {
   return speed === 'slow' ? 0.68 : 0.96;
 }
 
-/**
- * Maps a single Katakana character (ア..ン) to its phonetically identical Hiragana (あ..ん)
- * so all 92 kana share the crisp bundled 46-sound neural audio clips seamlessly.
- */
 function katakanaCharToHiragana(ch: string): string {
   if (ch.length !== 1) return ch;
   const code = ch.charCodeAt(0);
@@ -97,7 +143,17 @@ function katakanaCharToHiragana(ch: string): string {
   return ch;
 }
 
-export function getSpeakTextForWrite(char: string, reading: string): string {
+export function getSpeakTextForWrite(
+  char: string,
+  reading: string,
+  lang: LearningLang = 'ja'
+): string {
+  if (lang === 'ko') {
+    if (HANGUL_JAMO_SPOKEN[char]) {
+      return HANGUL_JAMO_SPOKEN[char];
+    }
+    return char;
+  }
   const code = char.charCodeAt(0);
   if ((code >= 0x3040 && code <= 0x309f) || (code >= 0x30a0 && code <= 0x30ff)) {
     return char;
@@ -150,23 +206,39 @@ async function playBundledBase64Mp3(b64: string, speed: SpeechSpeed): Promise<bo
   }
 }
 
-export async function speakJapanese(
+export async function speakText(
   rawText: string,
-  speed: SpeechSpeed = 'normal'
+  speed: SpeechSpeed = 'normal',
+  lang: LearningLang = 'ja'
 ): Promise<SpeakResult> {
-  const text = rawText.trim();
-  if (!text) return { ok: false };
+  const trimmed = rawText.trim();
+  if (!trimmed) return { ok: false };
 
   await stopSpeaking();
 
-  // 1. Primary: 100% offline bundled neural Japanese voice packs (core + lazy-loaded N3-N1 pack)
-  const pack = await loadAudioPack();
-  const normalizedKey = katakanaCharToHiragana(text);
-  let clipB64 = pack[text] ?? pack[normalizedKey];
-  if (!clipB64) {
-    const advPack = await loadAdvAudioPack();
-    clipB64 = advPack[text] ?? advPack[normalizedKey];
+  const text = lang === 'ko' && HANGUL_JAMO_SPOKEN[trimmed] ? HANGUL_JAMO_SPOKEN[trimmed] : trimmed;
+
+  // 1. Primary: 100% offline bundled neural voice packs
+  let clipB64: string | undefined;
+  if (lang === 'ko') {
+    const core = await loadKoCoreAudioPack();
+    const compact = text.replace(/\s+/g, ' ');
+    const nospace = text.replace(/\s+/g, '');
+    clipB64 = core[trimmed] ?? core[text] ?? core[compact] ?? core[nospace];
+    if (!clipB64) {
+      const adv = await loadKoAdvAudioPack();
+      clipB64 = adv[trimmed] ?? adv[text] ?? adv[compact] ?? adv[nospace];
+    }
+  } else {
+    const pack = await loadAudioPack();
+    const normalizedKey = katakanaCharToHiragana(text);
+    clipB64 = pack[text] ?? pack[normalizedKey];
+    if (!clipB64) {
+      const advPack = await loadAdvAudioPack();
+      clipB64 = advPack[text] ?? advPack[normalizedKey];
+    }
   }
+
   if (clipB64) {
     const played = await playBundledBase64Mp3(clipB64, speed);
     if (played) {
@@ -174,13 +246,14 @@ export async function speakJapanese(
     }
   }
 
-  // 2. Fallback for future unbundled words: Native Android/iOS Capacitor TTS
+  // 2. Fallback: Native Android/iOS Capacitor TTS
+  const bcp47 = lang === 'ko' ? 'ko-KR' : 'ja-JP';
   const rate = resolveTtsRate(speed);
   if (Capacitor.isNativePlatform()) {
     try {
       await TextToSpeech.speak({
         text,
-        lang: 'ja-JP',
+        lang: bcp47,
         rate,
         pitch: 1.0,
         volume: 1.0,
@@ -192,23 +265,30 @@ export async function speakJapanese(
     }
   }
 
-  // 3. Fallback: Web Speech API (only if a Japanese voice is installed on the device)
+  // 3. Fallback: Web Speech API
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    const voice = pickWebJapaneseVoice();
+    const voice = pickWebVoice(lang);
     if (voice) {
       try {
         const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'ja-JP';
+        utter.lang = bcp47;
         utter.voice = voice;
         utter.rate = rate;
         utter.pitch = 1.0;
         window.speechSynthesis.speak(utter);
         return { ok: true };
       } catch {
-        return { ok: false, hintZh: MISSING_VOICE_HINT };
+        return { ok: false, hintZh: lang === 'ko' ? MISSING_KO_VOICE_HINT : MISSING_JA_VOICE_HINT };
       }
     }
   }
 
-  return { ok: false, hintZh: MISSING_VOICE_HINT };
+  return { ok: false, hintZh: lang === 'ko' ? MISSING_KO_VOICE_HINT : MISSING_JA_VOICE_HINT };
+}
+
+export async function speakJapanese(
+  rawText: string,
+  speed: SpeechSpeed = 'normal'
+): Promise<SpeakResult> {
+  return speakText(rawText, speed, 'ja');
 }

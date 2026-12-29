@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { Award, X } from 'lucide-react';
 import { ISLAND_MAP } from '../data/curriculum';
+import { KO_ISLAND_MAP } from '../data/koCurriculum';
+import { KO_PLACEMENT_QUIZZES } from '../data/koPlacementQuiz';
 import { PLACEMENT_QUIZZES } from '../data/placementQuiz';
-import type { IslandId, SpeechSpeed } from '../types/game';
+import type { IslandId, LearningLang, SpeechSpeed } from '../types/game';
 import { SpeakButton } from './SpeakButton';
 
 interface PlacementQuizModalProps {
+  lang: LearningLang;
   targetIslandId: Exclude<IslandId, 'kana'>;
   speechSpeed: SpeechSpeed;
   onAudioHint: (msg: string) => void;
@@ -14,20 +17,25 @@ interface PlacementQuizModalProps {
 }
 
 export const PlacementQuizModal: React.FC<PlacementQuizModalProps> = ({
+  lang,
   targetIslandId,
   speechSpeed,
   onAudioHint,
   onPass,
   onClose,
 }) => {
-  const island = ISLAND_MAP[targetIslandId];
-  const questions = PLACEMENT_QUIZZES[targetIslandId];
+  const island = (lang === 'ko' ? KO_ISLAND_MAP : ISLAND_MAP)[targetIslandId];
+  const questions = (lang === 'ko' ? KO_PLACEMENT_QUIZZES : PLACEMENT_QUIZZES)[targetIslandId];
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [done, setDone] = useState(false);
 
   const cur = questions[idx];
+  const fullPromptText =
+    lang === 'ko'
+      ? cur.promptTokens.map((t) => t.text).join(' ')
+      : cur.promptTokens.map((t) => t.text).join('');
 
   function handlePick(optIdx: number) {
     if (picked !== null) return;
@@ -86,13 +94,14 @@ export const PlacementQuizModal: React.FC<PlacementQuizModalProps> = ({
             </div>
             <div className="placement-prompt-row">
               <div className="placement-prompt">
-                {cur.promptTokens.map((t, i) => (
-                  <span key={i}>{t.text}</span>
-                ))}
+                {lang === 'ko'
+                  ? fullPromptText
+                  : cur.promptTokens.map((t, i) => <span key={i}>{t.text}</span>)}
               </div>
               <SpeakButton
-                text={cur.promptTokens.map((t) => t.text).join('')}
+                text={fullPromptText}
                 speed={speechSpeed}
+                lang={lang}
                 variant="icon"
                 size="md"
                 title="朗讀題目"
