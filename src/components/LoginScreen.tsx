@@ -76,12 +76,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onAuthSuccess }) => {
             className="login-mascot side-left"
           />
           <img
-            src="./assets/monster_tteokmon.svg"
+            src="./assets/monster_tteokmon.png"
             alt="彩虹年糕獸"
             className="login-mascot center"
           />
           <img
-            src="./assets/monster_horangmon.svg"
+            src="./assets/monster_horangmon.png"
             alt="萌虎小武士"
             className="login-mascot side-right"
           />

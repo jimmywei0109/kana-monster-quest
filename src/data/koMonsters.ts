@@ -6,7 +6,7 @@ export const KO_MONSTERS: MonsterDef[] = [
     name: '年糕小怪獸',
     jpName: '떡몬',
     islandId: 'kana',
-    sprite: './assets/monster_tteokmon.svg',
+    sprite: './assets/monster_tteokmon.png',
     themeColor: '#F48FB1',
     personality: '軟 Q 可愛的韓式松餅年糕小怪獸，頭上別著韓服蝴蝶結，最喜歡陪你從零寫韓文字母！',
     evolutions: [
@@ -26,7 +26,7 @@ export const KO_MONSTERS: MonsterDef[] = [
     name: '小老虎精靈',
     jpName: '호랑몬',
     islandId: 'n5',
-    sprite: './assets/monster_horangmon.svg',
+    sprite: './assets/monster_horangmon.png',
     themeColor: '#FFA726',
     personality: '圓滾滾又愛笑的韓國民畫小老虎，脖子上圍著薄荷色小領巾，遇到生詞會熱心替你打氣！',
     evolutions: [
@@ -86,7 +86,7 @@ export const KO_MONSTERS: MonsterDef[] = [
     name: '雲龜長老',
     jpName: '거북몬',
     islandId: 'n2',
-    sprite: './assets/monster_geobukmon.svg',
+    sprite: './assets/monster_geobukmon.png',
     themeColor: '#64B5F6',
     personality: '殼上繪著金色雲紋、戴著小圓眼鏡的溫柔小龜精靈，陪你穩紮穩打攻克中高級新聞文法。',
     evolutions: [
