@@ -66,7 +66,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const monsterMap = lang === 'ko' ? KO_MONSTER_MAP : MONSTER_MAP;
   const fallbackMonster = lang === 'ko' ? KO_MONSTER_MAP.tteokmon : MONSTER_MAP.mochikana;
   const arenaBg =
-    lang === 'ko' ? "url('./assets/bg_korean_meadow.svg')" : "url('./assets/bg_meadow.jpg')";
+    lang === 'ko' ? "url('./assets/bg_korean_meadow.jpg')" : "url('./assets/bg_meadow.jpg')";
 
   const partnerDef = monsterMap[save.activeMonsterId] ?? fallbackMonster;
   const partnerState = save.monsters[partnerDef.id] ?? {

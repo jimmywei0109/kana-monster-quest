@@ -46,7 +46,7 @@ export const KO_MONSTERS: MonsterDef[] = [
     name: '喜鵲小信差',
     jpName: '까치몬',
     islandId: 'n4',
-    sprite: './assets/monster_kkachimon.svg',
+    sprite: './assets/monster_kkachimon.png',
     themeColor: '#4DB6AC',
     personality: '背著小郵差包在溪谷間送信的可愛喜鵲，最擅長整理日常對話與動詞變化！',
     evolutions: [
@@ -66,7 +66,7 @@ export const KO_MONSTERS: MonsterDef[] = [
     name: '丹頂書生鶴',
     jpName: '학몬',
     islandId: 'n3',
-    sprite: './assets/monster_hakmon.svg',
+    sprite: './assets/monster_hakmon.png',
     themeColor: '#A1887F',
     personality: '戴著迷你傳統韓式書生帽的小鶴精靈，最愛在韓屋古鎮讀中級故事與生活文章！',
     evolutions: [
@@ -106,7 +106,7 @@ export const KO_MONSTERS: MonsterDef[] = [
     name: '青龍守護獸',
     jpName: '청룡몬',
     islandId: 'n1',
-    sprite: './assets/monster_cheongryong.svg',
+    sprite: './assets/monster_cheongryong.png',
     themeColor: '#BA68C8',
     personality: '抱著發光如意珠的溫柔粉藍小青龍，守護著韓語 TOPIK 最高殿堂！',
     evolutions: [

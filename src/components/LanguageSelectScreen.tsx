@@ -141,7 +141,7 @@ export const LanguageSelectScreen: React.FC<LanguageSelectScreenProps> = ({
         >
           <div
             className="lang-card-banner"
-            style={{ backgroundImage: "url('./assets/bg_korean_meadow.svg')" }}
+            style={{ backgroundImage: "url('./assets/bg_korean_meadow.jpg')" }}
           >
             <div className="lang-card-banner-overlay" />
             <div className="lang-card-flag">🇰🇷 한국어</div>
