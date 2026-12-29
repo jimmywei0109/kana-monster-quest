@@ -3185,25 +3185,50 @@ ruby rt {
   background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
 }
 
-/* Header Language Switcher Pill */
-.header-lang-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  border: 1.5px solid #fbcfe8;
-  background: #fff1f5;
-  color: #be185d;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
+/* Header Language Switcher Bar (Unmistakable Return to Hub) */
+.app-header {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 14px 11px;
 }
 
-.header-lang-pill.ko {
+.header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.header-back-hub-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #fbcfe8;
+  background: linear-gradient(135deg, #fff1f5 0%, #fffbeb 100%);
+  color: #be185d;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(236, 106, 145, 0.12);
+}
+
+.header-back-hub-btn.ko {
   border-color: #bfdbfe;
-  background: #eff6ff;
+  background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
   color: #1d4ed8;
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.12);
+}
+
+.header-back-hub-btn:active {
+  transform: scale(0.97);
+}
+
+.header-brand-text {
+  min-width: 0;
+  flex: 1;
 }
 
 /* Hangul Dojo 4-Tab Bar */

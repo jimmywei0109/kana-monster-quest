@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   BookMarked,
   BookOpen,
   Cloud,
@@ -560,15 +561,40 @@ export const App: React.FC = () => {
           <>
             {/* App Top Header */}
             <header className="app-header">
+              <div className="header-top-row">
+                <button
+                  type="button"
+                  className={`header-back-hub-btn ${activeLang}`}
+                  onClick={() => setSelectedLang(null)}
+                >
+                  <ArrowLeft size={13} />
+                  <Globe size={13} />
+                  <span>返回語言大廳（切換日／韓）</span>
+                </button>
+                <div className="header-pills">
+                  {isCloudConfigured && (
+                    <button
+                      type="button"
+                      className={`header-cloud-pill ${syncState}`}
+                      onClick={() => setTab('review')}
+                      title="雲端同步狀態"
+                    >
+                      <Cloud size={13} />
+                    </button>
+                  )}
+                  <span className="snack-pill">🍡 {langSave.snacks}</span>
+                </div>
+              </div>
+
               <div className="header-brand">
                 <img
                   src={activePartner.sprite}
                   alt={activePartner.name}
                   className="header-avatar"
                 />
-                <div>
+                <div className="header-brand-text">
                   <h1 className="app-title">
-                    {activeLang === 'ko' ? '韓語小怪獸冒險' : '日語小怪獸冒險'}{' '}
+                    {activeLang === 'ko' ? '🇰🇷 韓語小怪獸冒險' : '🇯🇵 日語小怪獸冒險'}{' '}
                     <span className="ver-chip">v2.0</span>
                   </h1>
                   <div className="header-sub">
@@ -576,28 +602,6 @@ export const App: React.FC = () => {
                     {activePartnerState.level} ・ 連續 {langSave.streakDays} 天
                   </div>
                 </div>
-              </div>
-              <div className="header-pills">
-                <button
-                  type="button"
-                  className={`header-lang-pill ${activeLang}`}
-                  onClick={() => setSelectedLang(null)}
-                  title="返回語言選擇大廳切換日語／韓語"
-                >
-                  <Globe size={12} />
-                  {activeLang === 'ko' ? '🇰🇷 韓' : '🇯🇵 日'}
-                </button>
-                {isCloudConfigured && (
-                  <button
-                    type="button"
-                    className={`header-cloud-pill ${syncState}`}
-                    onClick={() => setTab('review')}
-                    title="雲端同步狀態"
-                  >
-                    <Cloud size={13} />
-                  </button>
-                )}
-                <span className="snack-pill">🍡 {langSave.snacks}</span>
               </div>
             </header>
 
