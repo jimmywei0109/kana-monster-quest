@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kana-monster-quest-v1.7';
+const CACHE_NAME = 'kana-monster-quest-v1.7.2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -82,6 +82,9 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const [totalAttempts, setTotalAttempts] = useState(0);
   const [enemyShake, setEnemyShake] = useState(false);
   const [playerShake, setPlayerShake] = useState(false);
+  const [hitBanner, setHitBanner] = useState<string | null>(null);
+  const [isAdvancing, setIsAdvancing] = useState(false);
+  const advanceTimerRef = useRef<number | null>(null);
 
   const [feedback, setFeedback] = useState<{
     passed: boolean;
@@ -96,9 +99,20 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const challenges = stage.challenges;
   const current = challenges[qIndex];
   const enemyHpRatio = useMemo(() => {
-    const remaining = Math.max(0, challenges.length - qIndex - (feedback?.passed ? 1 : 0));
+    const remaining = Math.max(
+      0,
+      challenges.length - qIndex - (feedback?.passed || isAdvancing ? 1 : 0)
+    );
     return (remaining / Math.max(1, challenges.length)) * 100;
-  }, [challenges.length, qIndex, feedback]);
+  }, [challenges.length, qIndex, feedback, isAdvancing]);
+
+  useEffect(() => {
+    return () => {
+      if (advanceTimerRef.current !== null) {
+        window.clearTimeout(advanceTimerRef.current);
+      }
+    };
+  }, []);
 
   // Auto-pronounce new write target or reading sentence when enabled
   useEffect(() => {
@@ -153,20 +167,27 @@ export const BattleView: React.FC<BattleViewProps> = ({
   }
 
   function handleWriteGraded(res: GradeResult) {
-    if (!current || current.mode !== 'write') return;
-    setTotalAttempts((t) => t + 1);
+    if (!current || current.mode !== 'write' || isAdvancing) return;
+    const nextAttempts = totalAttempts + 1;
+    setTotalAttempts(nextAttempts);
     onAttemptChallenge(current, res.passed);
 
     if (res.passed) {
+      setFeedback(null);
       setCorrectCount((c) => c + 1);
       setEnemyShake(true);
+      setIsAdvancing(true);
+      setHitBanner(`✨ ${res.rankLabel} ${res.score} 分！`);
       setTimeout(() => setEnemyShake(false), 450);
-      setFeedback({
-        passed: true,
-        title: `${res.rankLabel}（${res.score} 分）`,
-        message: res.feedbackZh,
-        score: res.score,
-      });
+
+      if (advanceTimerRef.current !== null) {
+        window.clearTimeout(advanceTimerRef.current);
+      }
+      advanceTimerRef.current = window.setTimeout(() => {
+        setHitBanner(null);
+        setIsAdvancing(false);
+        advanceNext(nextAttempts);
+      }, 650);
     } else {
       const blocked = triggerDamage();
       setFeedback({
@@ -206,15 +227,16 @@ export const BattleView: React.FC<BattleViewProps> = ({
     }
   }
 
-  function advanceNext() {
+  function advanceNext(attemptsOverride?: number) {
     setFeedback(null);
     setForceGuideForCurrent(false);
     setEliminatedOptionIdx(null);
     setSelectedReadOpt(null);
 
     if (qIndex + 1 >= challenges.length) {
+      const finalAttempts = attemptsOverride ?? totalAttempts;
       const acc = Math.round(
-        (challenges.length / Math.max(challenges.length, totalAttempts)) * 100
+        (challenges.length / Math.max(challenges.length, finalAttempts)) * 100
       );
       const stars = playerHp >= 4 ? 3 : playerHp >= 2 ? 2 : 1;
       setFinishedState('victory');
@@ -230,12 +252,18 @@ export const BattleView: React.FC<BattleViewProps> = ({
   }
 
   function retryStage() {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
     setQIndex(0);
     setPlayerHp(maxPlayerHp);
     setShieldActive(false);
     setSkillUsesLeft(partnerDef.helperSkill.maxUses);
     setCorrectCount(0);
     setTotalAttempts(0);
+    setHitBanner(null);
+    setIsAdvancing(false);
     setFeedback(null);
     setFinishedState(null);
     setSelectedReadOpt(null);
@@ -346,6 +374,8 @@ export const BattleView: React.FC<BattleViewProps> = ({
         style={{ backgroundImage: "url('./assets/bg_meadow.jpg')" }}
       >
         <div className="arena-overlay" />
+
+        {hitBanner && <div className="arena-hit-popup">{hitBanner}</div>}
 
         {/* Player Companion */}
         <div className={`arena-side player ${playerShake ? 'hit-shake' : ''}`}>
@@ -472,7 +502,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
               char={writeChallenge.char}
               defaultShowGuide={writeChallenge.islandId === 'kana'}
               forceShowGuide={forceGuideForCurrent}
-              disabled={Boolean(feedback?.passed)}
+              disabled={isAdvancing}
               onGraded={handleWriteGraded}
             />
           </div>
@@ -537,7 +567,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
               <p>{feedback.message}</p>
             </div>
             {feedback.passed ? (
-              <button type="button" className="btn-next" onClick={advanceNext}>
+              <button type="button" className="btn-next" onClick={() => advanceNext()}>
                 {qIndex + 1 >= challenges.length ? '看成績' : '下一題 →'}
               </button>
             ) : (

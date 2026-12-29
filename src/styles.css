@@ -2881,3 +2881,41 @@ ruby rt {
   color: var(--ink-soft);
   line-height: 1.55;
 }
+
+/* Floating Spell Hit Popup (Auto-Advance Handwriting) */
+.arena-hit-popup {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(5, 150, 105, 0.35);
+  animation: popUpFade 0.65s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes popUpFade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.9);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, 0px) scale(1.04);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -4px) scale(1);
+  }
+  100% {
+    opacity: 0.9;
+    transform: translate(-50%, -8px) scale(0.98);
+  }
+}
